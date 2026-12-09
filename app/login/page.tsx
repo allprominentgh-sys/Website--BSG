@@ -28,6 +28,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState("");
@@ -84,6 +85,39 @@ export default function LoginPage() {
       setError("Unable to sign in. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleEmailOtp() {
+    setError("");
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setError("Enter your email address first.");
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const supabase = supabaseBrowser();
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: false },
+      });
+
+      if (otpError) {
+        setError(otpError.message);
+        return;
+      }
+
+      router.push(
+        `/verify-email?email=${encodeURIComponent(cleanEmail)}&type=email&next=${encodeURIComponent(getSafeNextPath())}`
+      );
+    } catch (err) {
+      console.error("Email OTP request failed:", err);
+      setError("We could not send your sign-in code. Please try again.");
+    } finally {
+      setOtpLoading(false);
     }
   }
 
@@ -222,6 +256,15 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleEmailOtp}
+            disabled={loading || otpLoading || Boolean(socialLoading)}
+            className="w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 font-semibold text-blue-800 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {otpLoading ? "Sending email code..." : "Sign in with email code"}
+          </button>
 
           <div className="flex items-center justify-between gap-3 text-sm">
             <label className="flex cursor-pointer items-center gap-2 text-gray-600">
