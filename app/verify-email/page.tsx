@@ -11,6 +11,8 @@ function VerifyEmailForm() {
   const searchParams = useSearchParams();
 
   const email = (searchParams.get("email") || "").trim().toLowerCase();
+  const otpType = searchParams.get("type") === "email" ? "email" : "signup";
+  const nextPath = searchParams.get("next") || "/dashboard";
 
   const [token, setToken] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,7 +41,7 @@ function VerifyEmailForm() {
       const { error: verifyError } = await supabase.auth.verifyOtp({
         email,
         token,
-        type: "signup",
+        type: otpType,
       });
 
       if (verifyError) {
@@ -51,7 +53,19 @@ function VerifyEmailForm() {
 
       if (sessionData.session) {
         setMessage("Email verified successfully. Redirecting...");
-        router.replace("/dashboard");
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("account_type, profile_completed")
+          .eq("id", sessionData.session.user.id)
+          .maybeSingle();
+        const destination =
+          (profile?.account_type === "seller" || profile?.account_type === "business") &&
+          profile?.profile_completed !== true
+            ? "/complete-profile"
+            : nextPath.startsWith("/") && !nextPath.startsWith("//")
+              ? nextPath
+              : "/dashboard";
+        router.replace(destination);
         router.refresh();
       } else {
         setMessage("Email verified successfully. Please sign in.");
@@ -80,10 +94,12 @@ function VerifyEmailForm() {
     setResending(true);
 
     try {
-      const { error: resendError } = await supabase.auth.resend({
-        type: "signup",
-        email,
-      });
+      const { error: resendError } = otpType === "signup"
+        ? await supabase.auth.resend({ type: "signup", email })
+        : await supabase.auth.signInWithOtp({
+            email,
+            options: { shouldCreateUser: false },
+          });
 
       if (resendError) {
         setError(resendError.message);
@@ -121,11 +137,11 @@ function VerifyEmailForm() {
           </div>
 
           <h1 className="mt-5 text-2xl font-bold text-slate-900">
-            Verify Your Email
+            {otpType === "email" ? "Sign In with Email Code" : "Verify Your Email"}
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-slate-500">
-            Enter the six-digit verification code sent to:
+            Enter the six-digit code sent to your email address:
           </p>
 
           <p className="mt-2 break-all font-semibold text-blue-700">
@@ -204,10 +220,10 @@ function VerifyEmailForm() {
 
         <div className="mt-6 border-t pt-5 text-center">
           <Link
-            href="/register"
+            href={otpType === "email" ? "/login" : "/register"}
             className="text-sm font-medium text-slate-500 hover:text-blue-600"
           >
-            Back to Registration
+            {otpType === "email" ? "Back to Sign In" : "Back to Registration"}
           </Link>
         </div>
       </div>
