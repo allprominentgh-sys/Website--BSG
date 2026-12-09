@@ -194,6 +194,16 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {/* Sign in / Register tabs */}
+        <nav aria-label="Account access" className="mb-7 grid grid-cols-2 border-b border-slate-200">
+          <Link href="/login" aria-current="page" className="flex items-center justify-center gap-2 border-b-4 border-blue-800 px-3 py-4 text-sm font-bold text-blue-900">
+            <span aria-hidden="true">↪</span> Sign in
+          </Link>
+          <Link href="/register" className="flex items-center justify-center gap-2 border-b-4 border-transparent px-3 py-4 text-sm font-semibold text-slate-500 transition hover:border-slate-300 hover:text-slate-800">
+            <span aria-hidden="true">♙</span> Register
+          </Link>
+        </nav>
+
         {/* Login form */}
         <form
           onSubmit={handleSubmit}
