@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: updated, error: updateError } = await supabase
       .from("profiles")
-      .update({ verified: true, verification_status: "verified" })
+      .update({ verified: true, verification_status: "approved" })
       .eq("id", sellerId)
       .select("id, verified, verification_status")
       .single();
