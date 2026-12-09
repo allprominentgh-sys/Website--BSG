@@ -571,6 +571,7 @@ export default function AdminSellersPage() {
                   <th className="p-3">Listings</th>
                   <th className="p-3">Registered</th>
                   <th className="p-3">Details</th>
+                  <th className="p-3">Approval</th>
                 </tr>
               </thead>
 
@@ -633,6 +634,21 @@ export default function AdminSellersPage() {
                           View details
                         </button>
                       </td>
+                      <td className="p-3">
+                        {verified ? (
+                          <span className="inline-flex rounded-full bg-green-100 px-3 py-2 text-xs font-semibold text-green-800">
+                            Approved
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSeller(seller)}
+                            className="whitespace-nowrap rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"
+                          >
+                            Approve Seller
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -640,7 +656,7 @@ export default function AdminSellersPage() {
                 {loading && (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="p-8 text-center text-slate-500"
                     >
                       Loading seller accounts...
@@ -653,7 +669,7 @@ export default function AdminSellersPage() {
                   filteredSellers.length === 0 && (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className="p-8 text-center text-slate-500"
                       >
                         No matching seller accounts found.
