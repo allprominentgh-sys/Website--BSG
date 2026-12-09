@@ -63,7 +63,7 @@ function formatDate(value: string | null | undefined): string {
 function isVerified(seller: Seller): boolean {
   return (
     seller.verified === true ||
-    (seller.verification_status ?? "").toLowerCase() === "verified"
+    ["approved", "verified"].includes((seller.verification_status ?? "").toLowerCase())
   );
 }
 
@@ -90,7 +90,7 @@ function formatMoney(
 }
 
 function verificationLabel(seller: Seller): string {
-  if (isVerified(seller)) return "Verified";
+  if (isVerified(seller)) return "Approved";
 
   const status = (seller.verification_status ?? "").trim();
 
@@ -287,7 +287,7 @@ export default function AdminSellersPage() {
       const approved = {
         ...seller,
         verified: true,
-        verification_status: "verified",
+        verification_status: "approved",
       };
       setSellers((current) => current.map((item) => item.id === seller.id ? approved : item));
       setSelectedSeller(approved);
