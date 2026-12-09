@@ -642,8 +642,12 @@ export default function AdminSellersPage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setSelectedSeller(seller)}
-                            className="whitespace-nowrap rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"
+                            onClick={() => {
+                              setSelectedSeller(seller);
+                              void approveSeller(seller);
+                            }}
+                            disabled={approvalLoading}
+                            className="whitespace-nowrap rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-60"
                           >
                             Approve Seller
                           </button>
