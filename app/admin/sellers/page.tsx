@@ -127,6 +127,8 @@ export default function AdminSellersPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [listingNotice, setListingNotice] = useState("");
+  const [approvalLoading, setApprovalLoading] = useState(false);
+  const [approvalMessage, setApprovalMessage] = useState("");
 
   const checkAdminSession = useCallback(async () => {
     setChecking(true);
@@ -268,6 +270,34 @@ export default function AdminSellersPage() {
       );
     });
   }, [sellers, search, accountFilter, verificationFilter]);
+
+  async function approveSeller(seller: Seller) {
+    setApprovalLoading(true);
+    setApprovalMessage("");
+    try {
+      const response = await fetch("/api/admin/sellers/approval", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sellerId: seller.id, action: "approve" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Seller approval failed.");
+
+      const approved = {
+        ...seller,
+        verified: true,
+        verification_status: "verified",
+      };
+      setSellers((current) => current.map((item) => item.id === seller.id ? approved : item));
+      setSelectedSeller(approved);
+      setApprovalMessage(result.message || "Seller approved successfully.");
+    } catch (err) {
+      setApprovalMessage(err instanceof Error ? err.message : "Unable to approve seller.");
+    } finally {
+      setApprovalLoading(false);
+    }
+  }
 
   function sellerListings(sellerId: string): Listing[] {
     return listingsBySeller.get(sellerId) ?? [];
@@ -723,6 +753,38 @@ export default function AdminSellersPage() {
                   </div>
                 ))}
               </div>
+
+              <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 className="font-bold text-slate-900">Seller approval</h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {isVerified(selectedSeller)
+                        ? "This seller is approved."
+                        : "This seller is not yet approved to operate as a verified seller."}
+                    </p>
+                  </div>
+                  {isVerified(selectedSeller) ? (
+                    <span className="inline-flex rounded-full bg-green-100 px-3 py-2 text-sm font-semibold text-green-800">
+                      Approved
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void approveSeller(selectedSeller)}
+                      disabled={approvalLoading}
+                      className="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {approvalLoading ? "Approving..." : "Approve Seller"}
+                    </button>
+                  )}
+                </div>
+                {approvalMessage && (
+                  <p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm font-medium text-slate-700">
+                    {approvalMessage}
+                  </p>
+                )}
+              </section>
 
               <section className="mt-7">
                 <h3 className="text-lg font-bold text-slate-900">
