@@ -86,40 +86,63 @@ export default function DirectSalesPage() {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
-    if (!productName.trim()) {
-      setMessage("Please enter a product name.");
+    if (!productName.trim() || !category || !subcategory) {
+      setMessage("Please complete the product name, category and subcategory.");
       return;
     }
-
-    if (!category) {
-      setMessage("Please select a category.");
-      return;
-    }
-
-    if (!subcategory) {
-      setMessage("Please select a subcategory.");
-      return;
-    }
-
     if (!price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
       setMessage("Please enter a valid price greater than zero.");
       return;
     }
-
     if (stock.trim() && (!Number.isInteger(Number(stock)) || Number(stock) < 0)) {
       setMessage("Please enter a valid whole number for stock.");
       return;
     }
 
-    setMessage(
-      status === "Published"
-        ? "Publishing is not connected yet. No product has been published or saved. The existing product API must be connected first."
-        : "Saving drafts is not connected yet. No product has been saved. The existing product API must be connected first."
-    );
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.set("productName", productName.trim());
+      formData.set("category", category);
+      formData.set("subcategory", subcategory);
+      formData.set("price", price);
+      formData.set("currency", currency);
+      formData.set("description", description);
+      formData.set("specifications", specifications);
+      formData.set("stock", stock);
+      formData.set("deliveryAvailable", String(deliveryAvailable));
+      formData.set("status", status);
+      selectedImages.forEach((file) => formData.append("images", file));
+
+      const response = await fetch("/api/admin/direct-sales", {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to save this product.");
+
+      setMessage(result.message || "Product saved successfully.");
+      setProductName("");
+      setCategory("");
+      setSubcategory("");
+      setPrice("");
+      setCurrency("GHS");
+      setDescription("");
+      setSpecifications("");
+      setStock("");
+      setDeliveryAvailable(true);
+      setStatus("Draft");
+      setSelectedImages([]);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong while saving.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const subcategories =
@@ -501,7 +524,7 @@ export default function DirectSalesPage() {
               <section className="rounded-3xl bg-slate-950 p-6 text-white shadow-xl">
                 <h2 className="text-xl font-black">Save Product</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-400">
-                  The product-saving API still needs to be connected before this form can save or publish products.
+                  Save a draft privately or publish this company-owned product to the marketplace.
                 </p>
                 <button
                   type="submit"
