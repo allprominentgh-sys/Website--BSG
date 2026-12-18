@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/supabase-browser";
 import LatestListings from "@/components/LatestListings";
+import CategoryShowcase from "@/components/CategoryShowcase";
 
 const categories = [
   { icon: "🚗", name: "Vehicles", href: "/categories/vehicles" },
@@ -202,6 +203,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <CategoryShowcase />
 
       <section className="border-y border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
