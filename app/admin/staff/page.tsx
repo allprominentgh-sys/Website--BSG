@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { supabaseBrowser } from "@/supabase-browser";
 
 type Staff = {
   id: string;
@@ -61,24 +60,9 @@ export default function StaffManagementPage() {
     setError("");
 
     try {
-      const supabase = supabaseBrowser();
-      const {
-        data: { session },
-        error: authError,
-      } = await supabase.auth.getSession();
-
-      if (authError) throw authError;
-
-      if (!session?.access_token) {
-        throw new Error(
-          "Please sign in to BestSalesGH before managing staff."
-        );
-      }
-
       const response = await fetch("/api/admin/staff", {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        method: "GET",
+        credentials: "same-origin",
         cache: "no-store",
       });
 
@@ -173,19 +157,10 @@ export default function StaffManagementPage() {
     setNotice("");
 
     try {
-      const supabase = supabaseBrowser();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        throw new Error("Please sign in again.");
-      }
-
       const response = await fetch("/api/admin/staff", {
         method: editingId ? "PATCH" : "POST",
+        credentials: "same-origin",
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -240,19 +215,10 @@ export default function StaffManagementPage() {
     setNotice("");
 
     try {
-      const supabase = supabaseBrowser();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        throw new Error("Please sign in again.");
-      }
-
       const response = await fetch("/api/admin/staff", {
         method: "PATCH",
+        credentials: "same-origin",
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
