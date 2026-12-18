@@ -64,7 +64,10 @@ export async function GET(request: NextRequest) {
   if (conversationId) {
     const { data: conversation, error: conversationError } = await ctx.db.from("staff_chat_conversations").select("*").eq("id", conversationId).maybeSingle();
     if (conversationError) return fail("Unable to load conversation.", 500);
-    if (!conversation || !isParticipant(conversation, ctx.identity)) return fail("Conversation not found.", 404);
+    const isAdminStaffPair = conversation &&
+      ((conversation.participant_a_type === "admin" && conversation.participant_b_type === "staff") ||
+       (conversation.participant_a_type === "staff" && conversation.participant_b_type === "admin"));
+    if (!conversation || !isAdminStaffPair || !isParticipant(conversation, ctx.identity)) return fail("Conversation not found.", 404);
     const { data: messages, error } = await ctx.db.from("staff_chat_messages").select("id, sender_type, sender_id, message, created_at, read_at").eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(500);
     if (error) return fail("Unable to load messages.", 500);
     await ctx.db.from("staff_chat_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conversationId).neq("sender_id", ctx.identity.id).is("read_at", null);
