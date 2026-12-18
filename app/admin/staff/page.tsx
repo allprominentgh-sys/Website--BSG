@@ -17,6 +17,7 @@ type Staff = {
   notes: string | null;
   created_at: string;
 };
+type CmsAccount = { company_id: string; staff_id: string; role: string; is_active: boolean } | null;
 
 const departments = [
   "Customer Support Centre",
@@ -54,6 +55,12 @@ export default function StaffManagementPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [cmsTarget, setCmsTarget] = useState<Staff | null>(null);
+  const [cmsCompanyId, setCmsCompanyId] = useState("");
+  const [cmsRole, setCmsRole] = useState("Customer Support");
+  const [cmsPassword, setCmsPassword] = useState("");
+  const [cmsSaving, setCmsSaving] = useState(false);
+  const [cmsAccounts, setCmsAccounts] = useState<Record<string, CmsAccount>>({});
 
   const loadStaff = useCallback(async () => {
     setLoading(true);
@@ -85,6 +92,69 @@ export default function StaffManagementPage() {
   useEffect(() => {
     void loadStaff();
   }, [loadStaff]);
+
+  async function loadCmsAccount(person: Staff) {
+    try {
+      const response = await fetch(`/api/admin/staff/cms?staff_member_id=${encodeURIComponent(person.id)}`, {
+        credentials: "same-origin", cache: "no-store",
+      });
+      const result = await response.json();
+      if (response.ok && result.success) {
+        setCmsAccounts((previous) => ({ ...previous, [person.id]: result.cmsAccount ?? null }));
+      }
+    } catch {
+      setError("Unable to check this employee's CMS access.");
+    }
+  }
+
+  async function provisionCmsAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!cmsTarget) return;
+    setCmsSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/staff/cms", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          staff_member_id: cmsTarget.id,
+          company_id: cmsCompanyId,
+          role: cmsRole,
+          password: cmsPassword,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to grant CMS access.");
+      setCmsAccounts((previous) => ({ ...previous, [cmsTarget.id]: result.cmsAccount }));
+      setNotice(`CMS access enabled for ${cmsTarget.full_name}. Give the employee their login details securely.`);
+      setCmsTarget(null);
+      setCmsPassword("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to grant CMS access.");
+    } finally {
+      setCmsSaving(false);
+    }
+  }
+
+  async function toggleCmsAccess(person: Staff) {
+    const account = cmsAccounts[person.id];
+    if (!account) return;
+    const next = !account.is_active;
+    if (!window.confirm(`${next ? "Enable" : "Disable"} CMS access for ${person.full_name}?`)) return;
+    const response = await fetch("/api/admin/staff/cms", {
+      method: "PATCH", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ staff_member_id: person.id, is_active: next }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      setError(result.error || "Unable to update CMS access.");
+      return;
+    }
+    setCmsAccounts((previous) => ({ ...previous, [person.id]: result.cmsAccount }));
+    setNotice(`CMS access ${next ? "enabled" : "disabled"}.`);
+  }
 
   function updateField(
     field: keyof typeof emptyForm,
@@ -474,6 +544,36 @@ export default function StaffManagementPage() {
           </form>
         </section>
 
+        {cmsTarget && (
+          <section className="mb-6 rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+            <h2 className="text-xl font-bold">Grant CMS access</h2>
+            <p className="mt-1 text-sm text-slate-600">{cmsTarget.full_name} · Staff ID: {cmsTarget.staff_number}</p>
+            <form onSubmit={provisionCmsAccount} className="mt-4 grid gap-4 md:grid-cols-2">
+              <label className="text-sm font-semibold">Company ID
+                <input required value={cmsCompanyId} onChange={(e) => setCmsCompanyId(e.target.value)} placeholder="Enter company ID" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
+              </label>
+              <label className="text-sm font-semibold">CMS Role
+                <select value={cmsRole} onChange={(e) => setCmsRole(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                  <option>Customer Support</option>
+                  <option>Refunds & Returns Officer</option>
+                  <option>Finance & Accounts Officer</option>
+                  <option>Seller Approval Officer</option>
+                  <option>Order Manager</option>
+                  <option>Delivery Manager</option>
+                  <option>Marketing Officer</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold md:col-span-2">Initial password (minimum 10 characters)
+                <input required minLength={10} type="password" value={cmsPassword} onChange={(e) => setCmsPassword(e.target.value)} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
+              </label>
+              <div className="flex flex-wrap gap-3 md:col-span-2">
+                <button disabled={cmsSaving} className="rounded-lg bg-indigo-700 px-5 py-3 font-bold text-white disabled:opacity-50">{cmsSaving ? "Creating..." : "Create CMS Login"}</button>
+                <button type="button" onClick={() => setCmsTarget(null)} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold">Cancel</button>
+              </div>
+            </form>
+          </section>
+        )}
+
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 p-5">
             <h2 className="text-2xl font-bold">Registered Staff</h2>
@@ -518,6 +618,22 @@ export default function StaffManagementPage() {
                       {person.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{person.notes}</p>}
                     </div>
 
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      {cmsAccounts[person.id] ? (
+                        <>
+                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${cmsAccounts[person.id]?.is_active ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                            CMS {cmsAccounts[person.id]?.is_active ? "Enabled" : "Disabled"} · {cmsAccounts[person.id]?.role}
+                          </span>
+                          <button type="button" onClick={() => void toggleCmsAccess(person)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">
+                            {cmsAccounts[person.id]?.is_active ? "Disable CMS" : "Enable CMS"}
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => { setCmsTarget(person); void loadCmsAccount(person); }} disabled={person.status !== "active"} className="rounded-lg bg-indigo-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-40">
+                          Add to CMS
+                        </button>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-3 py-1 text-sm font-semibold ${
                         person.status === "active"
