@@ -45,7 +45,7 @@ export default function CMSLoginPage() {
         return;
       }
 
-      router.replace("/cms");
+      router.replace("/staff-chat");
       router.refresh();
     } catch (err) {
       console.error("CMS login request failed:", err);
