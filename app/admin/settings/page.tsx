@@ -243,6 +243,24 @@ export default function AdminSettingsPage() {
           )}
         </section>
 
+        <section className="mt-5 sm:mt-6">
+          <Link href="/admin/staff" className={cardClass}>
+            <div className="text-3xl" aria-hidden="true">
+              🧑‍💼
+            </div>
+            <h2 className="mt-4 text-xl font-black">
+              Staff Management
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Register employees, view staff records, update staff details
+              and manage active or inactive staff accounts.
+            </p>
+            <span className="mt-5 inline-block font-bold text-blue-700">
+              Open Staff Management →
+            </span>
+          </Link>
+        </section>
+
         <section className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5">
           <Link href="/admin/advertising" className={cardClass}>
             <div className="text-3xl" aria-hidden="true">
