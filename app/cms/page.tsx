@@ -3,7 +3,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { supabaseBrowser } from "@/supabase-browser";
 
 type SupportMessage = {
   id: string;
@@ -24,60 +23,29 @@ export default function SupportCMSPage() {
     setError("");
 
     try {
-      const supabase = supabaseBrowser();
+      const response = await fetch("/api/cms/support", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const result = await response.json();
 
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError) throw authError;
-
-      if (!user) {
-        window.location.href = "/login";
+      if (response.status === 401 || response.status === 403) {
+        setIsAdmin(false);
+        setMessages([]);
+        setError(result.error || "Please sign in with an authorized CMS staff account.");
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("account_type")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-
-      const accountType = (
-        profile?.account_type ?? ""
-      ).toLowerCase();
-
-      if (!["admin", "administrator"].includes(accountType)) {
-        setIsAdmin(false);
-        setMessages([]);
-        setError(
-          "Administrator access required. Please sign in with an authorized administrator account."
-        );
-        return;
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to load the support dashboard.");
       }
 
       setIsAdmin(true);
-
-      const { data, error: messageError } = await supabase
-        .from("support_messages")
-        .select(
-          "id, user_id, sender_role, message, created_at"
-        )
-        .order("created_at", { ascending: false });
-
-      if (messageError) throw messageError;
-
-      setMessages((data ?? []) as SupportMessage[]);
+      setMessages((result.messages ?? []) as SupportMessage[]);
     } catch (err) {
       console.error("Support CMS error:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load the support dashboard."
-      );
+      setError(err instanceof Error ? err.message : "Unable to load the support dashboard.");
     } finally {
       setLoading(false);
     }
@@ -87,30 +55,6 @@ export default function SupportCMSPage() {
     void loadCMS();
   }, [loadCMS]);
 
-  useEffect(() => {
-    if (!isAdmin) return;
-
-    const supabase = supabaseBrowser();
-
-    const channel = supabase
-      .channel("cms-support-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "support_messages",
-        },
-        () => {
-          void loadCMS();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [isAdmin, loadCMS]);
 
   const customerMessages = messages.filter(
     (item) =>
