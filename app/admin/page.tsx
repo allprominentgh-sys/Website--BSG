@@ -14,6 +14,7 @@ const adminSections = [
   { title: "Advertising", icon: "📢", href: "/admin/advertising" },
   { title: "Refund Policy", icon: "↩️", href: "/admin/refund-policy" },
   { title: "Customer Service", icon: "🎧", href: "/admin/support" },
+  { title: "Staff Management", icon: "🧑‍💼", href: "/admin/staff" },
   { title: "Content Management", icon: "📝", href: "/admin/cms" },
   { title: "Settings", icon: "⚙️", href: "/admin/settings" },
 ];
