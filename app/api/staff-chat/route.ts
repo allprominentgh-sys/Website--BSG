@@ -84,20 +84,15 @@ export async function GET(request: NextRequest) {
     const { data: employees } = await ctx.db.from("staff_members").select("id, full_name").in("id", staffIds);
     for (const employee of employees ?? []) names.set(employee.id, employee.full_name);
   }
-  const peers = [{ type: "admin", id: "admin@bestsalesgh.com", name: "Administrator", role: "Administrator" }];
-  for (const s of staffRows ?? []) {
-    if (ctx.identity.type === "staff" && s.id === ctx.identity.id) continue;
-    peers.push({ type: "staff", id: s.id, name: (s.staff_member_id && names.get(s.staff_member_id)) || s.staff_id, role: s.role });
-  }
-  if (ctx.identity.type === "admin") {
-    // Administrator sees every active CMS staff member and can start a private conversation with each.
-  } else {
-    // Staff may start one-to-one conversations with other active staff and the Administrator.
-    for (const s of staffRows ?? []) {
-      if (s.id === ctx.identity.id) continue;
-      if (!peers.some((p) => p.type === "staff" && p.id === s.id)) peers.push({ type: "staff", id: s.id, name: (s.staff_member_id && names.get(s.staff_member_id)) || s.staff_id, role: s.role });
-    }
-  }
+  const peers: Array<{ type: "admin" | "staff"; id: string; name: string; role: string }> =
+    ctx.identity.type === "admin"
+      ? (staffRows ?? []).map((s: any) => ({
+          type: "staff" as const,
+          id: s.id,
+          name: (s.staff_member_id && names.get(s.staff_member_id)) || s.staff_id,
+          role: s.role,
+        }))
+      : [{ type: "admin", id: "admin@bestsalesgh.com", name: "Administrator", role: "Administrator" }];
   const enriched = await Promise.all((conversations ?? []).map(async (c: any) => {
     const peerType = c.participant_a_type === ctx.identity.type && c.participant_a_id === ctx.identity.id ? c.participant_b_type : c.participant_a_type;
     const peerId = c.participant_a_type === ctx.identity.type && c.participant_a_id === ctx.identity.id ? c.participant_b_id : c.participant_a_id;
@@ -118,7 +113,9 @@ export async function POST(request: NextRequest) {
     const peerId = typeof body.peer_id === "string" ? body.peer_id : "";
     const message = typeof body.message === "string" ? body.message.trim() : "";
     if (!["admin", "staff"].includes(peerType) || !peerId || !message || message.length > 5000) return fail("Choose a recipient and enter a message (up to 5,000 characters).");
-    if (peerType === ctx.identity.type && peerId === ctx.identity.id) return fail("You cannot message yourself.");
+    if (peerType === ctx.identity.type) return fail("Internal chat is limited to Administrator-to-staff conversations.", 403);
+    if (ctx.identity.type === "staff" && (peerType !== "admin" || peerId !== "admin@bestsalesgh.com")) return fail("Staff can only message the Administrator.", 403);
+    if (ctx.identity.type === "admin" && peerType !== "staff") return fail("The Administrator can only message staff accounts.", 403);
     if (peerType === "admin" && peerId !== "admin@bestsalesgh.com") return fail("Invalid Administrator recipient.", 403);
     if (peerType === "staff") {
       const { data: recipient } = await ctx.db.from("cms_staff").select("id, is_active").eq("id", peerId).maybeSingle();
