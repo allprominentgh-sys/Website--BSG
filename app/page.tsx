@@ -1,5 +1,10 @@
 
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/supabase-browser";
 import LatestListings from "@/components/LatestListings";
 
 const categories = [
@@ -12,6 +17,58 @@ const categories = [
 ];
 
 export default function HomePage() {
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    const supabase = supabaseBrowser();
+    let active = true;
+
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      setSignedIn(!error && Boolean(data.user));
+      setAuthChecked(true);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setSignedIn(Boolean(session?.user));
+      setAuthChecked(true);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const { error } = await supabaseBrowser().auth.signOut();
+    if (error) {
+      console.error("Marketplace logout failed:", error.message);
+      setLoggingOut(false);
+      return;
+    }
+    setSignedIn(false);
+    router.replace("/");
+    router.refresh();
+  }
+
+  const accountAction = signedIn ? (
+    <button type="button" onClick={handleLogout} disabled={loggingOut}
+      className="rounded-xl border border-blue-700 px-5 py-3 font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-60">
+      {loggingOut ? "Logging out..." : "Logout"}
+    </button>
+  ) : (
+    <Link href="/login" className="rounded-xl border border-blue-700 px-5 py-3 font-bold text-blue-700 hover:bg-blue-50">
+      {authChecked ? "Login" : "…"}
+    </Link>
+  );
+
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -35,12 +92,21 @@ export default function HomePage() {
             <Link href="/listings" className="font-semibold text-slate-700 hover:text-blue-700">Listings</Link>
             <Link href="/sell" className="font-semibold text-slate-700 hover:text-blue-700">Sell</Link>
             <Link href="/about" className="font-semibold text-slate-700 hover:text-blue-700">About</Link>
-            <Link href="/login" className="rounded-xl border border-blue-700 px-5 py-3 font-bold text-blue-700 hover:bg-blue-50">Login</Link>
+            {accountAction}
             <Link href="/sell" className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white shadow-lg hover:bg-blue-800">Post an Ad</Link>
           </nav>
 
           <div className="flex items-center gap-2 md:hidden">
-            <Link href="/login" className="rounded-xl border border-blue-700 px-3 py-2 text-sm font-bold text-blue-700">Login</Link>
+            {signedIn ? (
+              <button type="button" onClick={handleLogout} disabled={loggingOut}
+                className="rounded-xl border border-blue-700 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-60">
+                {loggingOut ? "..." : "Logout"}
+              </button>
+            ) : (
+              <Link href="/login" className="rounded-xl border border-blue-700 px-3 py-2 text-sm font-bold text-blue-700">
+                {authChecked ? "Login" : "…"}
+              </Link>
+            )}
             <Link href="/sell" className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">Sell</Link>
           </div>
         </div>
