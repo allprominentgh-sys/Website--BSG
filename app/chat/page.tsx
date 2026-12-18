@@ -284,7 +284,6 @@ function ChatContent() {
                     {conversation.unanswered && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" aria-label="Unanswered message" />}
                   </button>
                 ))}
-              )}
             </div>
           </aside>
 
