@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/supabase-browser";
 import LatestListings from "@/components/LatestListings";
 import CategoryShowcase from "@/components/CategoryShowcase";
+import AppInstallSection from "@/components/AppInstallSection";
 
 const categories = [
   { icon: "🚗", name: "Vehicles", href: "/categories/vehicles" },
@@ -311,6 +312,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <AppInstallSection />
 
       <footer className="bg-slate-950 text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
