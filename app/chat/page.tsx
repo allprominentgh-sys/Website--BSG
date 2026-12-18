@@ -91,7 +91,7 @@ function ChatContent() {
           .maybeSingle();
         if (!active) return;
         if (listingError || !listing) {
-          setError("Unable to load this listing's seller.");
+          setError("Unable to load this buyer or seller.");
         } else {
           setListingTitle(listing.title || "Marketplace listing");
           if (listing.seller_id && listing.seller_id !== currentUser) {
@@ -216,8 +216,8 @@ function ChatContent() {
         <header className="mb-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-blue-700">BEST SALES GHANA</p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Chat with Seller</h1>
-            <p className="mt-1 text-sm text-slate-500">All your buyer and seller conversations in one inbox.</p>
+            <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Marketplace Messages</h1>
+            <p className="mt-1 text-sm text-slate-500">Buyers and sellers can manage every marketplace conversation in one inbox.</p>
           </div>
           <Link href={listingId ? `/listings/${listingId}` : "/listings"}
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-blue-700 shadow-sm">
@@ -258,7 +258,7 @@ function ChatContent() {
                   <div className="px-5 py-12 text-center">
                     <div className="text-4xl">💬</div>
                     <p className="mt-3 font-bold text-slate-800">No conversations found</p>
-                    <p className="mt-1 text-sm text-slate-500">Contact a seller from a listing to start chatting.</p>
+                    <p className="mt-1 text-sm text-slate-500">Open a listing to contact a seller, or reply to a buyer who contacted you.</p>
                   </div>
                 ) : visibleConversations.map((conversation) => (
                   <button key={conversation.key} type="button"
@@ -298,21 +298,21 @@ function ChatContent() {
                 <h2 className="truncate font-extrabold">{selectedUser ? shortId(selectedUser) : "Select a conversation"}</h2>
                 <p className="mt-0.5 truncate text-xs text-slate-500">{selectedUser ? listingTitle : "Choose a person from your inbox"}</p>
               </div>
-              {selectedUser && <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 sm:inline-flex">Marketplace chat</span>}
+              {selectedUser && <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 sm:inline-flex">Buyer & seller chat</span>}
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto bg-slate-50/80 p-4 sm:p-6">
               {!selectedUser ? (
                 <div className="mx-auto mt-16 max-w-sm text-center">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 text-3xl">💬</div>
-                  <h3 className="mt-4 text-lg font-extrabold">Your messages, all together</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">Select Kwame, Abena, or another contact from the conversation list to view the full chat here.</p>
+                  <h3 className="mt-4 text-lg font-extrabold">Your marketplace messages, all together</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">Select a buyer or seller from your conversation list to view the full chat here.</p>
                 </div>
               ) : conversationMessages.length === 0 ? (
                 <div className="mx-auto mt-16 max-w-sm text-center">
                   <div className="text-4xl">💬</div>
                   <h3 className="mt-3 font-bold">Start the conversation</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">Ask about availability, condition, price, or delivery. Your message goes directly to this listing's seller.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">Ask about availability, condition, price, or delivery. Your message is sent directly to the other buyer or seller.</p>
                 </div>
               ) : (
                 <>
