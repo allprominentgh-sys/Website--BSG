@@ -389,3 +389,71 @@ form[action="/listings"] button[type="submit"]:hover {
     font-size: 2rem !important;
   }
 }
+
+
+/* Glass marketplace navigation */
+.bsg-glass-nav {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.62);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 32px rgba(15, 35, 75, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+}
+.bsg-glass-nav-inner {
+  max-width: 1280px; min-height: 54px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.bsg-glass-brand { display:flex; align-items:center; gap:10px; color:#123b82; min-width:220px; }
+.bsg-glass-brand strong,.bsg-glass-brand small { display:block; }
+.bsg-glass-brand strong { font-size:12px; font-weight:900; letter-spacing:.035em; }
+.bsg-glass-brand small { margin-top:3px; font-size:10px; color:#64748b; }
+.bsg-glass-mark {
+  display:grid; place-items:center; width:42px; height:42px; border-radius:14px;
+  color:#fff; font-size:13px; font-weight:950; letter-spacing:-.04em;
+  background:linear-gradient(145deg,#174b9b,#0b2864);
+  box-shadow:0 7px 18px rgba(18,59,130,.24);
+}
+.bsg-glass-links { display:flex; align-items:center; justify-content:center; gap:5px; }
+.bsg-glass-link {
+  display:flex; align-items:center; gap:7px; padding:10px 13px; border-radius:14px;
+  color:#42516b; font-size:13px; font-weight:750; transition:background .2s,color .2s,transform .2s;
+}
+.bsg-glass-link span { font-size:17px; }
+.bsg-glass-link:hover,.bsg-glass-link.active {
+  color:#123b82; background:rgba(255,255,255,.78); box-shadow:0 4px 14px rgba(15,35,75,.07);
+}
+.bsg-glass-post {
+  padding:12px 17px; border:1px solid rgba(255,255,255,.55); border-radius:14px;
+  color:white; font-size:13px; font-weight:850; white-space:nowrap;
+  background:linear-gradient(135deg,#2453d4,#123b82); box-shadow:0 8px 20px rgba(18,59,130,.2);
+}
+.bsg-glass-mobile { display:none; }
+@media (max-width:760px) {
+  .bsg-glass-nav { padding:8px 13px; background:rgba(255,255,255,.72); }
+  .bsg-glass-nav-inner { min-height:45px; }
+  .bsg-glass-brand { min-width:0; }
+  .bsg-glass-mark { width:37px; height:37px; border-radius:12px; }
+  .bsg-glass-links,.bsg-glass-post { display:none; }
+  .bsg-glass-mobile {
+    position:fixed; z-index:90; left:12px; right:12px; bottom:max(10px,env(safe-area-inset-bottom));
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px;
+    padding:8px 5px; border:1px solid rgba(255,255,255,.7); border-radius:22px;
+    background:rgba(255,255,255,.68); box-shadow:0 12px 38px rgba(15,35,75,.18);
+    -webkit-backdrop-filter:blur(24px) saturate(175%); backdrop-filter:blur(24px) saturate(175%);
+  }
+  .bsg-glass-mobile-link {
+    min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; padding:5px 1px; border-radius:15px; color:#64748b;
+  }
+  .bsg-glass-mobile-link span { font-size:20px; line-height:1.1; }
+  .bsg-glass-mobile-link small { font-size:10px; font-weight:750; }
+  .bsg-glass-mobile-link.active { color:#123b82; background:rgba(255,255,255,.82); }
+  body { padding-bottom:88px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bsg-glass-nav,.bsg-glass-mobile { background:rgba(255,255,255,.96); }
+}
