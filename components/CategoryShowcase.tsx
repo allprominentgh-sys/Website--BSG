@@ -51,7 +51,7 @@ const groups = [
 ];
 
 function photoUrl(id: string) {
-  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=720&q=80`;
+  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=480&q=68`;
 }
 
 export default function CategoryShowcase() {
