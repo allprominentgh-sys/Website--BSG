@@ -457,3 +457,32 @@ form[action="/listings"] button[type="submit"]:hover {
 @media (prefers-reduced-transparency: reduce) {
   .bsg-glass-nav,.bsg-glass-mobile { background:rgba(255,255,255,.96); }
 }
+
+
+/* Mobile-first resilience and performance refinements */
+html { scroll-behavior: smooth; }
+body { overflow-x: clip; }
+img, video, canvas, svg { max-width: 100%; }
+img { height: auto; }
+a, button { touch-action: manipulation; }
+:where(a, button, input, select, textarea) { scroll-margin-block: 5rem; }
+
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  main { min-width: 0; }
+  .bsg-glass-nav { padding: 7px 12px; }
+  .bsg-glass-nav-inner { min-height: 42px; }
+  .bsg-glass-brand strong { font-size: 11px; }
+  .bsg-glass-brand small { font-size: 9px; }
+  .bsg-glass-mark { width: 35px; height: 35px; }
+  .bsg-glass-mobile { left: 9px; right: 9px; bottom: max(8px, env(safe-area-inset-bottom)); }
+  section { scroll-margin-top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
