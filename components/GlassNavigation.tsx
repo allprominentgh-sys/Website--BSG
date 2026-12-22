@@ -16,7 +16,6 @@ export default function GlassNavigation() {
 
   // Keep separate administrator and staff workspaces free of marketplace navigation.
   if (
-    pathname === "/" ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/cms" ||
