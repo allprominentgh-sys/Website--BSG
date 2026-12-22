@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { MarketPreferencesProvider } from "./components/MarketPreferencesProvider";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import GlassNavigation from "@/components/GlassNavigation";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function RootLayout({
         <ServiceWorkerRegister />
         <ThemeProvider>
           <MarketPreferencesProvider>
+            <GlassNavigation />
             {children}
           </MarketPreferencesProvider>
         </ThemeProvider>
