@@ -21,6 +21,7 @@ const categories = [
 export default function HomePage() {
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
+  const [welcomeName, setWelcomeName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -31,12 +32,16 @@ export default function HomePage() {
     void supabase.auth.getUser().then(({ data, error }) => {
       if (!active) return;
       setSignedIn(!error && Boolean(data.user));
+      const metadata = data.user?.user_metadata;
+      setWelcomeName(String(metadata?.full_name || metadata?.name || data.user?.email?.split("@")[0] || ""));
       setAuthChecked(true);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       setSignedIn(Boolean(session?.user));
+      const metadata = session?.user?.user_metadata;
+      setWelcomeName(String(metadata?.full_name || metadata?.name || session?.user?.email?.split("@")[0] || ""));
       setAuthChecked(true);
     });
 
@@ -73,52 +78,18 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-2xl text-white shadow-md">
-              ⭐
-            </div>
-            <div>
-              <div className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
-                BEST SALES GHANA
-              </div>
-              <div className="text-xs font-medium text-slate-500">
-                Buy • Sell • Advertise • Connect
-              </div>
-            </div>
-          </Link>
-
-          <nav className="hidden items-center gap-5 md:flex">
-            <Link href="/categories" className="font-semibold text-slate-700 hover:text-blue-700">Categories</Link>
-            <Link href="/listings" className="font-semibold text-slate-700 hover:text-blue-700">Listings</Link>
-            <Link href="/sell" className="font-semibold text-slate-700 hover:text-blue-700">Sell</Link>
-            <Link href="/about" className="font-semibold text-slate-700 hover:text-blue-700">About</Link>
-            {accountAction}
-            <Link href="/sell" className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white shadow-lg hover:bg-blue-800">Post an Ad</Link>
-          </nav>
-
-          <div className="flex items-center gap-2 md:hidden">
-            {signedIn ? (
-              <button type="button" onClick={handleLogout} disabled={loggingOut}
-                className="rounded-xl border border-blue-700 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-60">
-                {loggingOut ? "..." : "Logout"}
-              </button>
-            ) : (
-              <Link href="/login" className="rounded-xl border border-blue-700 px-3 py-2 text-sm font-bold text-blue-700">
-                {authChecked ? "Login" : "…"}
-              </Link>
-            )}
-            <Link href="/sell" className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">Sell</Link>
-          </div>
-        </div>
-      </header>
-
       <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-400">
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10" />
         <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/10" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+          {signedIn && (
+            <div className="mb-8 inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-white/30 bg-white/15 px-5 py-3 text-white shadow-lg backdrop-blur-xl" role="status">
+              <span className="text-xl" aria-hidden="true">👋</span>
+              <span className="font-semibold">Welcome back{welcomeName ? `, ${welcomeName}` : ""}!</span>
+              <span className="text-white/80">Good to have you on BEST SALES GHANA.</span>
+            </div>
+          )}
           <div className="max-w-4xl">
             <p className="mb-5 text-sm font-black uppercase tracking-[0.2em] text-cyan-100">
               Ghana&apos;s Marketplace
