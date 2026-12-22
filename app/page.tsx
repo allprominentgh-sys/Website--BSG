@@ -82,7 +82,7 @@ export default function HomePage() {
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10" />
         <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/10" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
           {signedIn && (
             <div className="mb-8 inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-white/30 bg-white/15 px-5 py-3 text-white shadow-lg backdrop-blur-xl" role="status">
               <span className="text-xl" aria-hidden="true">👋</span>
@@ -95,13 +95,13 @@ export default function HomePage() {
               Ghana&apos;s Marketplace
             </p>
 
-            <h1 className="text-5xl font-black leading-none tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 className="text-[2.65rem] font-black leading-[0.98] tracking-tight text-white sm:text-6xl lg:text-7xl">
               Buy.<br />
               Sell.<br />
               <span className="text-cyan-100">Connect.</span>
             </h1>
 
-            <p className="mt-6 max-w-3xl text-lg leading-8 text-white/90 sm:text-xl">
+            <p className="mt-4 max-w-3xl text-base leading-7 text-white/90 sm:mt-6 sm:text-xl sm:leading-8">
               Discover products, vehicles, property, machinery, equipment,
               services and business opportunities from sellers across Ghana.
             </p>
@@ -109,7 +109,7 @@ export default function HomePage() {
             <form
               action="/listings"
               method="GET"
-              className="mt-8 rounded-2xl border border-white/30 bg-white/15 p-2 shadow-2xl backdrop-blur-xl"
+              className="mt-6 rounded-2xl border border-white/30 bg-white/15 p-2 shadow-xl backdrop-blur-xl sm:mt-8"
             >
               <div className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
                 <div className="flex min-w-0 items-center rounded-xl bg-white px-4">
