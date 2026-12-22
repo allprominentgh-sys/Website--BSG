@@ -1,75 +1,132 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/supabase-browser";
 
 export default function AccountPage() {
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const supabase = supabaseBrowser();
+    let active = true;
+
+    const loadUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (user) {
+        setEmail(user.email || "");
+        const metadata = user.user_metadata || {};
+        setName(String(metadata.full_name || metadata.name || metadata.first_name || ""));
+      }
+      setChecking(false);
+    };
+
+    void loadUser();
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const user = session?.user;
+      if (user) {
+        setEmail(user.email || "");
+        const metadata = user.user_metadata || {};
+        setName(String(metadata.full_name || metadata.name || metadata.first_name || ""));
+      } else {
+        setEmail("");
+        setName("");
+      }
+      setChecking(false);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleLogout() {
+    if (busy) return;
+    setBusy(true);
+    const { error } = await supabaseBrowser().auth.signOut();
+    if (error) {
+      console.error("Account logout failed:", error.message);
+      setBusy(false);
+      return;
+    }
+    router.replace("/login");
+    router.refresh();
+  }
+
+  if (checking) {
+    return (
+      <main className="flex min-h-[70vh] items-center justify-center px-5">
+        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-sm font-semibold text-slate-600 shadow-sm">
+          Loading your account…
+        </div>
+      </main>
+    );
+  }
+
+  if (!email) {
+    return (
+      <main className="min-h-[75vh] bg-gradient-to-b from-blue-50 via-slate-50 to-white px-4 py-12 sm:py-16">
+        <section className="mx-auto max-w-lg rounded-3xl border border-white bg-white p-7 text-center shadow-xl shadow-blue-900/5 sm:p-10">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-blue-50 text-3xl" aria-hidden="true">👤</div>
+          <p className="mt-6 text-xs font-black uppercase tracking-[0.2em] text-blue-700">Your BSG account</p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Welcome to your account</h1>
+          <p className="mt-3 text-sm leading-6 text-slate-600">Sign in or create an account to manage your listings, messages and marketplace activity.</p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-2">
+            <Link href="/login?next=%2Faccount" className="rounded-xl bg-blue-700 px-5 py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800">Sign in</Link>
+            <Link href="/register" className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-center text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-800">Create account</Link>
+          </div>
+          <Link href="/sell" className="mt-6 inline-flex text-sm font-bold text-blue-700 hover:text-blue-900">Explore selling on BSG →</Link>
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <main className="account-page">
-      <div className="account-header">
-        <Link href="/" className="brand">
-          ALL PROMINENT GHANA
-        </Link>
-
-        <p>Buy • Sell • Advertise • Connect</p>
+    <main className="min-h-[75vh] bg-gradient-to-b from-blue-50 via-slate-50 to-white px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-3xl">
+        <section className="overflow-hidden rounded-3xl border border-white bg-white shadow-xl shadow-blue-900/5">
+          <div className="bg-gradient-to-r from-blue-900 via-blue-700 to-blue-500 px-6 py-8 text-white sm:px-9">
+            <div className="text-3xl" aria-hidden="true">👋</div>
+            <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-blue-100">BEST SALES GHANA</p>
+            <h1 className="mt-2 text-3xl font-black">Welcome back{name ? `, ${name}` : ""}!</h1>
+            <p className="mt-2 break-all text-sm text-white/80">{email}</p>
+          </div>
+          <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-8">
+            <Link href="/dashboard" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
+              <span className="text-2xl" aria-hidden="true">▦</span>
+              <h2 className="mt-3 font-extrabold text-slate-900">My dashboard</h2>
+              <p className="mt-1 text-sm text-slate-500">Manage your marketplace account.</p>
+            </Link>
+            <Link href="/sell" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
+              <span className="text-2xl" aria-hidden="true">＋</span>
+              <h2 className="mt-3 font-extrabold text-slate-900">My listings</h2>
+              <p className="mt-1 text-sm text-slate-500">Create or manage an advert.</p>
+            </Link>
+            <Link href="/chat" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
+              <span className="text-2xl" aria-hidden="true">✉</span>
+              <h2 className="mt-3 font-extrabold text-slate-900">Messages</h2>
+              <p className="mt-1 text-sm text-slate-500">Continue conversations with buyers and sellers.</p>
+            </Link>
+            <Link href="/listings" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
+              <span className="text-2xl" aria-hidden="true">⌕</span>
+              <h2 className="mt-3 font-extrabold text-slate-900">Explore marketplace</h2>
+              <p className="mt-1 text-sm text-slate-500">Discover products and services.</p>
+            </Link>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <Link href="/" className="text-sm font-semibold text-slate-500 hover:text-blue-700">Back to home</Link>
+            <button type="button" onClick={handleLogout} disabled={busy} className="rounded-xl border border-red-200 px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-60">{busy ? "Signing out…" : "Sign out"}</button>
+          </div>
+        </section>
       </div>
-
-      <section className="login-card">
-        <div className="login-icon">👤</div>
-
-        <h1>Welcome back</h1>
-
-        <p className="login-subtitle">
-          Sign in to buy, sell and manage your account.
-        </p>
-
-        <div className="social-buttons">
-          <button className="social-button google">
-            <span>G</span>
-            Continue with Google
-          </button>
-
-          <button className="social-button apple">
-            <span>●</span>
-            Continue with Apple
-          </button>
-        </div>
-
-        <div className="or-divider">
-          <span>OR</span>
-        </div>
-
-        <label htmlFor="phone">Phone number</label>
-
-        <div className="phone-box">
-          <span>+233</span>
-          <input
-            id="phone"
-            type="tel"
-            placeholder="24 000 0000"
-          />
-        </div>
-
-        <button className="phone-button">
-          Continue with phone
-        </button>
-
-        <div className="signup">
-          <p>New to All Prominent Ghana?</p>
-
-          <Link href="/post-ad">
-            Start selling
-          </Link>
-        </div>
-      </section>
-
-      <section className="account-bottom">
-        <h2>Buy • Sell • Advertise • Connect</h2>
-
-        <p>
-          Your Ghanaian marketplace for products, brands,
-          property, vehicles, jobs and services.
-        </p>
-      </section>
     </main>
   );
 }
