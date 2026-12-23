@@ -632,3 +632,21 @@ a, button { touch-action: manipulation; }
   .bsg-admin-glass-hero { border-radius: 22px; }
   .bsg-admin-glass-card { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 }
+
+
+/* Homepage login action sits on the blue hero surface, not the global header. */
+.bsg-home-hero { position:relative; }
+.bsg-hero-login {
+  position:absolute; z-index:5; top:18px; right:max(18px,calc((100vw - 1280px)/2));
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:42px; padding:0 20px; border:1px solid rgba(255,255,255,.55);
+  border-radius:14px; color:#fff; font-size:13px; font-weight:850;
+  background:rgba(255,255,255,.18); box-shadow:0 8px 24px rgba(8,35,100,.14);
+  -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+  transition:background .2s,transform .2s;
+}
+.bsg-hero-login:hover { background:rgba(255,255,255,.3); transform:translateY(-1px); }
+@media (max-width:640px) {
+  .bsg-hero-login { top:14px; right:14px; min-height:38px; padding:0 16px; }
+  .bsg-home-hero > .mx-auto { padding-top:68px; }
+}
