@@ -39,6 +39,7 @@ const navigation = [
   { label: "Company Profile", href: "/dashboard/company", icon: "▤" },
   { label: "Promote Ads", href: "/dashboard/promote", icon: "★" },
   { label: "Messages", href: "/dashboard/messages", icon: "✉" },
+  { label: "Saved Items", href: "/dashboard/saved-items", icon: "♥" },
   { label: "More", href: "/dashboard/settings", icon: "☰" },
 ];
 
