@@ -938,7 +938,7 @@ export default function VerificationPage() {
                         setIdentityDocument
                       )
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {identityDocument.name && (
@@ -964,7 +964,7 @@ export default function VerificationPage() {
                         setPassportPhoto
                       )
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {passportPhoto.name && (
@@ -1054,7 +1054,7 @@ export default function VerificationPage() {
                         setBusinessRegistration
                       )
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {businessRegistration.name && (
@@ -1081,7 +1081,7 @@ export default function VerificationPage() {
                         setRepresentativeId
                       )
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {representativeId.name && (
@@ -1108,7 +1108,7 @@ export default function VerificationPage() {
                         setPassportPhoto
                       )
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {passportPhoto.name && (
@@ -1132,7 +1132,7 @@ export default function VerificationPage() {
                     onChange={
                       handleSupportingDocuments
                     }
-                    className="mt-2 w-full rounded-xl border bg-slate-50 p-3 text-sm"
+                    className="bsg-file-input mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
                   />
 
                   {supportingDocuments.length >
