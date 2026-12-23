@@ -527,3 +527,108 @@ a, button { touch-action: manipulation; }
   .bsg-login-mobile-note { display:block; margin-top:17px; color:rgba(255,255,255,.8); text-align:center; font-size:10px; }
 }
 @media (max-width:360px) { .bsg-login-panel { padding:20px 15px; }.bsg-login-options { align-items:flex-start; flex-direction:column; } }
+
+
+/* BSG admin dashboard — animated glass workspace */
+.bsg-admin-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 8% 8%, rgba(96,165,250,.22), transparent 34%),
+    radial-gradient(ellipse at 92% 20%, rgba(34,211,238,.18), transparent 32%),
+    linear-gradient(135deg,#edf4ff 0%,#f5f8ff 48%,#eaf4fb 100%) !important;
+}
+.bsg-admin-glass::before,
+.bsg-admin-glass::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 999px;
+  filter: blur(55px);
+  opacity: .38;
+  pointer-events: none;
+  animation: bsg-admin-float 14s ease-in-out infinite alternate;
+}
+.bsg-admin-glass::before { top: 8rem; right: -9rem; background: #67e8f9; }
+.bsg-admin-glass::after { top: 34rem; left: -11rem; background: #93c5fd; animation-delay: -7s; }
+.bsg-admin-glass > * { position: relative; }
+.bsg-admin-glass-topbar {
+  background: rgba(255,255,255,.62) !important;
+  border-color: rgba(255,255,255,.82) !important;
+  box-shadow: 0 8px 30px rgba(30,64,120,.07);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+.bsg-admin-glass-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.58);
+  background: linear-gradient(120deg,rgba(20,55,125,.94),rgba(14,116,144,.82)) !important;
+  box-shadow: 0 22px 55px rgba(30,64,120,.2), inset 0 1px 0 rgba(255,255,255,.28);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  animation: bsg-admin-rise .65s cubic-bezier(.2,.75,.25,1) both;
+}
+.bsg-admin-glass-hero::after {
+  content: "";
+  position: absolute;
+  width: 18rem;
+  height: 18rem;
+  right: -5rem;
+  top: -10rem;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(255,255,255,.045),0 0 0 58px rgba(255,255,255,.035);
+  pointer-events: none;
+}
+.bsg-admin-glass-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255,255,255,.88) !important;
+  background: rgba(255,255,255,.58) !important;
+  box-shadow: 0 10px 28px rgba(30,64,120,.075), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  animation: bsg-admin-rise .55s cubic-bezier(.2,.75,.25,1) both;
+  transition: transform .25s ease, background .25s ease, box-shadow .25s ease, border-color .25s ease !important;
+}
+.bsg-admin-glass-card:nth-child(2) { animation-delay: .04s; }
+.bsg-admin-glass-card:nth-child(3) { animation-delay: .08s; }
+.bsg-admin-glass-card:nth-child(4) { animation-delay: .12s; }
+.bsg-admin-glass-card:nth-child(5) { animation-delay: .16s; }
+.bsg-admin-glass-card:nth-child(6) { animation-delay: .20s; }
+.bsg-admin-glass-card:nth-child(7) { animation-delay: .24s; }
+.bsg-admin-glass-card:nth-child(8) { animation-delay: .28s; }
+.bsg-admin-glass-card:nth-child(9) { animation-delay: .32s; }
+.bsg-admin-glass-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(59,130,246,.48) !important;
+  background: rgba(255,255,255,.82) !important;
+  box-shadow: 0 18px 38px rgba(30,64,120,.14), inset 0 1px 0 #fff !important;
+}
+.bsg-admin-glass-card > span:first-child {
+  border: 1px solid rgba(255,255,255,.9);
+  background: linear-gradient(145deg,rgba(219,234,254,.88),rgba(255,255,255,.72)) !important;
+  box-shadow: 0 5px 14px rgba(37,99,235,.08);
+}
+@keyframes bsg-admin-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bsg-admin-float {
+  from { transform: translate3d(0,0,0) scale(.94); }
+  to { transform: translate3d(-22px,28px,0) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bsg-admin-glass::before,.bsg-admin-glass::after,.bsg-admin-glass-hero,.bsg-admin-glass-card {
+    animation: none !important;
+  }
+  .bsg-admin-glass-card { transition: none !important; }
+}
+@media (max-width: 640px) {
+  .bsg-admin-glass-hero { border-radius: 22px; }
+  .bsg-admin-glass-card { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+}
