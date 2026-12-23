@@ -748,6 +748,9 @@ export default function ListingsPage() {
   const [loading, setLoading] = useState(true);
   const [promotionWarning, setPromotionWarning] = useState("");
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [savedListingIds, setSavedListingIds] = useState<number[]>([]);
+  const [savingListingId, setSavingListingId] = useState<number | null>(null);
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All Categories");
@@ -781,6 +784,17 @@ export default function ListingsPage() {
 
       try {
         const db = supabaseBrowser() as any;
+        const authResult = await db.auth.getUser();
+        const user = authResult.data?.user;
+        if (user) {
+          setCurrentUserId(user.id);
+          const savedResult = await db.from("favorites").select("listing_id").eq("user_id", user.id);
+          if (savedResult.error) console.error("Saved items loading error:", savedResult.error);
+          else setSavedListingIds((savedResult.data || []).map((row: { listing_id: number }) => Number(row.listing_id)));
+        } else {
+          setCurrentUserId(null);
+          setSavedListingIds([]);
+        }
 
         const [
           listingsResponse,
@@ -1039,6 +1053,27 @@ export default function ListingsPage() {
     city,
     area,
   ]);
+
+  async function toggleSavedListing(listingId: number) {
+    if (!currentUserId) {
+      window.location.href = "/login?next=%2Flistings";
+      return;
+    }
+    if (savingListingId !== null) return;
+    setSavingListingId(listingId);
+    const db = supabaseBrowser() as any;
+    const isSaved = savedListingIds.includes(listingId);
+    const result = isSaved
+      ? await db.from("favorites").delete().eq("user_id", currentUserId).eq("listing_id", listingId)
+      : await db.from("favorites").insert({ user_id: currentUserId, listing_id: listingId });
+    if (result.error) {
+      console.error("Could not update saved item:", result.error);
+      window.alert("We could not update your saved items. Please try again.");
+    } else {
+      setSavedListingIds((previous) => isSaved ? previous.filter((id) => id !== listingId) : previous.includes(listingId) ? previous : [...previous, listingId]);
+    }
+    setSavingListingId(null);
+  }
 
   function performSearch(event?: React.FormEvent) {
     event?.preventDefault();
@@ -1370,7 +1405,7 @@ export default function ListingsPage() {
                     href={`/listings/${listing.id}`}
                     className="relative block"
                   >
-                    <div className="relative aspect-square w-full overflow-hidden bg-gray-100">
+                    <div className="relative aspect-[5/4] w-full overflow-hidden bg-gray-100">
                       {showImage ? (
                         <img
                           src={imageUrl}
@@ -1393,6 +1428,10 @@ export default function ListingsPage() {
                         </div>
                       )}
 
+                      <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void toggleSavedListing(listing.id); }} aria-label={savedListingIds.includes(listing.id) ? "Remove from saved items" : "Save item"} aria-pressed={savedListingIds.includes(listing.id)} disabled={savingListingId === listing.id} className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/90 text-lg shadow-md backdrop-blur transition hover:scale-105 disabled:opacity-60">
+                        <span className={savedListingIds.includes(listing.id) ? "text-rose-600" : "text-slate-600"}>{savedListingIds.includes(listing.id) ? "♥" : "♡"}</span>
+                      </button>
+
                       {label && promotion && (
                         <span
                           className={`absolute left-2 top-2 rounded-md px-2 py-1 text-[9px] font-extrabold shadow-sm ${promotionStyle(
@@ -1407,7 +1446,7 @@ export default function ListingsPage() {
 
                   <div className="p-2.5 sm:p-3">
                     <Link href={`/listings/${listing.id}`}>
-                      <h3 className="line-clamp-2 min-h-[2.5rem] text-xs font-bold leading-5 text-gray-900 hover:text-blue-700 sm:text-sm">
+                      <h3 className="line-clamp-1 text-xs font-bold leading-5 text-gray-900 hover:text-blue-700 sm:text-sm">
                         {listing.title || t.untitled}
                       </h3>
                     </Link>
@@ -1428,18 +1467,10 @@ export default function ListingsPage() {
                       </p>
                     )}
 
-                    {(listing.category || listing.subcategory) && (
-                      <p className="mt-1 truncate text-[10px] text-gray-500 sm:text-xs">
-                        {[listing.category, listing.subcategory]
-                          .filter(Boolean)
-                          .join(" • ")}
-                      </p>
-                    )}
-
-                    <div className="mt-3 grid grid-cols-2 gap-1.5">
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
                       <Link
                         href={`/listings/${listing.id}`}
-                        className="rounded-lg bg-blue-700 px-2 py-2 text-center text-[10px] font-bold text-white hover:bg-blue-800 sm:text-xs"
+                        className="rounded-lg bg-blue-700 px-2 py-1.5 text-center text-[10px] font-bold text-white hover:bg-blue-800 sm:text-xs"
                       >
                         {t.viewListing}
                       </Link>
