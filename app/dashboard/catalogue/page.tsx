@@ -38,6 +38,7 @@ export default function CompanyCataloguePage() {
   const [sku, setSku] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
+  const [productImages, setProductImages] = useState<File[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -156,6 +157,31 @@ export default function CompanyCataloguePage() {
     setError("");
     setMessage("");
     const db = supabaseBrowser();
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) {
+      setError("Your session has expired. Please sign in again.");
+      setSaving(false);
+      return;
+    }
+    if (productImages.length > 8 || productImages.some((file) => !file.type.startsWith("image/") || file.size > 10 * 1024 * 1024)) {
+      setError("Choose up to 8 images, each no larger than 10 MB.");
+      setSaving(false);
+      return;
+    }
+    const imageUrls: string[] = [];
+    for (let index = 0; index < productImages.length; index++) {
+      const file = productImages[index];
+      const extension = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+      const imagePath = `${user.id}/catalogue/${catalogue.id}/${Date.now()}-${index}.${extension}`;
+      const { error: uploadError } = await db.storage.from("listing-images").upload(imagePath, file, { contentType: file.type, upsert: false });
+      if (uploadError) {
+        setError("A product image could not be uploaded. Check your storage permissions and try again.");
+        setSaving(false);
+        return;
+      }
+      const { data: publicImage } = db.storage.from("listing-images").getPublicUrl(imagePath);
+      imageUrls.push(publicImage.publicUrl);
+    }
     const { data, error: saveError } = await db
       .from("company_catalogue_products")
       .insert({
@@ -167,6 +193,7 @@ export default function CompanyCataloguePage() {
         price: price.trim() ? Number(price) : null,
         currency_code: "GHS",
         stock_quantity: stock.trim() ? Number(stock) : null,
+        image_urls: imageUrls,
       })
       .select("id,title,category,sku,price,currency_code,stock_quantity,status")
       .single();
@@ -180,6 +207,7 @@ export default function CompanyCataloguePage() {
       setSku("");
       setPrice("");
       setStock("");
+      setProductImages([]);
       setMessage("Product saved as a draft.");
     }
     setSaving(false);
@@ -300,6 +328,11 @@ export default function CompanyCataloguePage() {
                 <div>
                   <label htmlFor="product-stock" className="mb-2 block text-sm font-bold">Stock quantity</label>
                   <input id="product-stock" type="number" min="0" step="1" value={stock} onChange={(event) => setStock(event.target.value)} className="w-full rounded-xl border px-4 py-3" placeholder="Optional" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="product-images" className="mb-2 block text-sm font-bold">Product images (up to 8, 10 MB each)</label>
+                  <input id="product-images" type="file" accept="image/*" multiple onChange={(event) => setProductImages(Array.from(event.target.files ?? []).slice(0, 8))} className="w-full rounded-xl border px-4 py-3 text-sm" />
+                  <p className="mt-1 text-xs text-slate-500">{productImages.length} image(s) selected</p>
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="product-description" className="mb-2 block text-sm font-bold">Description</label>
