@@ -41,7 +41,7 @@ export default function GlassNavigation() {
               );
             })}
           </nav>
-          <Link href="/sell" className="bsg-glass-post">＋ Post an Ad</Link>
+          <div className="bsg-glass-actions">\n            <Link href="/login" className="bsg-glass-login">Login</Link>\n            <Link href="/sell" className="bsg-glass-post">＋ Post an Ad</Link>\n          </div>
         </div>
       </header>
       <nav className="bsg-glass-mobile" aria-label="Mobile navigation">
