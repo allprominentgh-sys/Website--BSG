@@ -24,6 +24,11 @@ export default function HomePage() {
   const [welcomeName, setWelcomeName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState("");
   const [enquirySending, setEnquirySending] = useState(false);
   const [enquiryStatus, setEnquiryStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -75,6 +80,35 @@ export default function HomePage() {
     }
   }
 
+  async function handleQuickLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setLoginError("");
+    try {
+      const { data, error } = await supabaseBrowser().auth.signInWithPassword({ email: loginEmail.trim().toLowerCase(), password: loginPassword });
+      if (error) {
+        if (error.code === "email_not_confirmed" || error.message.toLowerCase().includes("email not confirmed")) {
+          router.push(`/verify-email?email=${encodeURIComponent(loginEmail.trim().toLowerCase())}`);
+          return;
+        }
+        setLoginError("Unable to sign in. Check your email and password and try again.");
+        return;
+      }
+      if (!data.user || !data.session) {
+        setLoginError("Your sign-in could not be completed. Please try again.");
+        return;
+      }
+      setLoginOpen(false);
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setLoginError("Unable to sign in right now. Please try again.");
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
   async function handleLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -103,7 +137,7 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <section className="bsg-home-hero relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-400">
-        <Link href="/login" className="bsg-hero-login">Login</Link>
+        <button type="button" onClick={() => { setLoginError(""); setLoginOpen(true); }} className="bsg-hero-login">Login</button>
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10" />
         <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/10" />
 
