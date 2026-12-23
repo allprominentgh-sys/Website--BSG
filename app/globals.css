@@ -502,7 +502,32 @@ a, button { touch-action: manipulation; }
 .bsg-login-orbit { position:absolute; z-index:-1; left:5%; top:50%; display:grid; gap:16px; transform:translateY(-50%) rotate(-7deg); opacity:.48; }
 .bsg-login-orbit-card { display:flex; flex-direction:column; justify-content:center; width:190px; min-height:118px; padding:18px; border:1px solid rgba(255,255,255,.4); border-radius:22px; color:white; background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.07)); box-shadow:0 18px 45px rgba(8,13,48,.2); backdrop-filter:blur(16px); }
 .bsg-login-orbit-card span { font-size:24px; }.bsg-login-orbit-card strong { margin-top:6px; font-size:15px; }.bsg-login-orbit-card small { margin-top:3px; color:#e2e7ff; font-size:10px; }
-.bsg-login-panel { width:min(100%,470px); padding:30px; border:1px solid rgba(255,255,255,.65); border-radius:30px; background:rgba(255,255,255,.91); box-shadow:0 28px 90px rgba(10,15,55,.32); backdrop-filter:blur(26px); }
+.bsg-login-panel {
+  position:relative; width:min(100%,500px); padding:30px;
+  border:1px solid rgba(255,255,255,.72); border-radius:30px;
+  background:rgba(245,248,255,.60);
+  box-shadow:0 28px 90px rgba(10,15,55,.30),inset 0 1px 0 rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(30px) saturate(165%);
+  backdrop-filter:blur(30px) saturate(165%);
+}
+.bsg-login-panel::before {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit;
+  background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.04) 58%,rgba(255,255,255,.14));
+  pointer-events:none;
+}
+.bsg-login-panel > * { position:relative; }
+.bsg-login-scene {
+  background:
+    radial-gradient(ellipse at 18% 20%,rgba(110,165,255,.48),transparent 40%),
+    radial-gradient(ellipse at 86% 78%,rgba(225,142,255,.34),transparent 38%),
+    linear-gradient(135deg,#1c347a 0%,#45419a 48%,#7456a7 100%);
+}
+.bsg-login-scene::before,.bsg-login-scene::after {
+  content:""; position:absolute; z-index:-1; border-radius:50%;
+  border:1px solid rgba(255,255,255,.14); pointer-events:none;
+}
+.bsg-login-scene::before { width:34rem;height:34rem;right:-15rem;top:-12rem;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 75px rgba(255,255,255,.025); }
+.bsg-login-scene::after { width:26rem;height:26rem;left:-14rem;bottom:-14rem;box-shadow:0 0 0 30px rgba(255,255,255,.035),0 0 0 65px rgba(255,255,255,.025); }
 .bsg-login-brand { display:flex; align-items:center; gap:12px; color:#172554; }
 .bsg-login-logo { display:grid; place-items:center; width:48px; height:48px; border-radius:15px; color:#fff; font-size:16px; font-weight:950; background:linear-gradient(145deg,#2563eb,#27206e); box-shadow:0 9px 22px rgba(37,99,235,.24); }
 .bsg-login-brand strong,.bsg-login-brand small { display:block; }.bsg-login-brand strong { font-size:13px; font-weight:950; letter-spacing:.04em; }.bsg-login-brand small { margin-top:4px; color:#7c86a2; font-size:9px; font-weight:750; letter-spacing:.12em; }
@@ -522,7 +547,7 @@ a, button { touch-action: manipulation; }
 @media (max-width:760px) {
   .bsg-login-scene { min-height:calc(100svh - 60px); padding:22px 13px 34px; }
   .bsg-login-orbit { display:none; }
-  .bsg-login-panel { max-width:440px; padding:23px 19px; border-radius:25px; }
+  .bsg-login-panel { max-width:460px; padding:23px 19px; border-radius:25px; background:rgba(245,248,255,.60); -webkit-backdrop-filter:blur(26px) saturate(165%); backdrop-filter:blur(26px) saturate(165%); }
   .bsg-login-heading { margin:23px 0 19px; }.bsg-login-heading h1 { font-size:29px; }
   .bsg-login-mobile-note { display:block; margin-top:17px; color:rgba(255,255,255,.8); text-align:center; font-size:10px; }
 }
