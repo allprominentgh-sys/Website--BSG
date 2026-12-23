@@ -90,6 +90,7 @@ export default function SavedItemsPage() {
     const db = supabaseBrowser() as any;
     const { data: { user } } = await db.auth.getUser();
     if (!user) {
+      setRemoving(null);
       router.replace("/login?next=%2Fdashboard%2Fsaved-items");
       return;
     }
