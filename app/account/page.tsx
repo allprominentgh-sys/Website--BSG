@@ -110,6 +110,11 @@ export default function AccountPage() {
               <h2 className="mt-3 font-extrabold text-slate-900">My listings</h2>
               <p className="mt-1 text-sm text-slate-500">Create or manage an advert.</p>
             </Link>
+            <Link href="/dashboard/saved-items" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
+              <span className="text-2xl" aria-hidden="true">♡</span>
+              <h2 className="mt-3 font-extrabold text-slate-900">Saved items</h2>
+              <p className="mt-1 text-sm text-slate-500">View products you bookmarked.</p>
+            </Link>
             <Link href="/chat" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
               <span className="text-2xl" aria-hidden="true">✉</span>
               <h2 className="mt-3 font-extrabold text-slate-900">Messages</h2>
