@@ -999,17 +999,12 @@ export default function ProductPage() {
               type="button"
               disabled={savingFavourite}
               onClick={toggleFavourite}
-              className={`min-h-12 rounded-xl border px-4 py-3 font-black ${
-                isFavourite
-                  ? "border-red-300 bg-red-50 text-red-700"
-                  : "border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
-              } disabled:opacity-60`}
+              aria-label={savingFavourite ? "Saving listing" : isFavourite ? "Remove from saved items" : "Save listing"}
+              aria-pressed={isFavourite}
+              title={isFavourite ? "Saved" : "Save listing"}
+              className={isFavourite ? "flex min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-2xl font-black text-blue-700 transition disabled:opacity-60" : "flex min-h-12 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-2xl font-black text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60"}
             >
-              {savingFavourite
-                ? "Saving..."
-                : isFavourite
-                  ? "♥ Saved"
-                  : "♡ Save Listing"}
+              {savingFavourite ? <span className="text-sm">…</span> : isFavourite ? "♥" : "♡"}
             </button>
             <button
               type="button"
