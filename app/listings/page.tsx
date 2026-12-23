@@ -1441,18 +1441,18 @@ export default function ListingsPage() {
                     </div>
                     </Link>
                     <button type="button" onClick={() => void toggleSavedListing(listing.id)} aria-label={savedListingIds.includes(listing.id) ? "Remove from saved items" : "Save item"} aria-pressed={savedListingIds.includes(listing.id)} disabled={savingListingId === listing.id} className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/90 text-lg shadow-md backdrop-blur transition hover:scale-105 disabled:opacity-60">
-                      <span className={savedListingIds.includes(listing.id) ? "text-rose-600" : "text-slate-600"}>{savedListingIds.includes(listing.id) ? "♥" : "♡"}</span>
+                      <span className={savedListingIds.includes(listing.id) ? "text-blue-700" : "text-slate-600"}>{savedListingIds.includes(listing.id) ? "♥" : "♡"}</span>
                     </button>
                   </div>
 
-                  <div className="p-2.5 sm:p-3">
+                  <div className="p-2 sm:p-3">
                     <Link href={`/listings/${listing.id}`}>
                       <h3 className="line-clamp-1 text-xs font-bold leading-5 text-gray-900 hover:text-blue-700 sm:text-sm">
                         {listing.title || t.untitled}
                       </h3>
                     </Link>
 
-                    <p className="mt-1 line-clamp-1 text-sm font-extrabold text-blue-700 sm:text-base">
+                    <p className="mt-0.5 line-clamp-1 text-sm font-extrabold text-blue-700 sm:text-base">
                       {formatListingPrice(
                         listing.price,
                         listing.currency_code || listing.currency,
@@ -1463,26 +1463,10 @@ export default function ListingsPage() {
                     </p>
 
                     {locationText && (
-                      <p className="mt-1 truncate text-[10px] text-gray-500 sm:text-xs">
+                      <p className="mt-0.5 truncate text-[10px] text-gray-500 sm:text-xs">
                         📍 {locationText}
                       </p>
                     )}
-
-                    <div className="mt-2 grid grid-cols-2 gap-1.5">
-                      <Link
-                        href={`/listings/${listing.id}`}
-                        className="rounded-lg bg-blue-700 px-2 py-1.5 text-center text-[10px] font-bold text-white hover:bg-blue-800 sm:text-xs"
-                      >
-                        {t.viewListing}
-                      </Link>
-
-                      <Link
-                        href={`/chat?listing=${listing.id}`}
-                        className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-center text-[10px] font-bold text-blue-800 hover:bg-blue-100 sm:text-xs"
-                      >
-                        {t.chatSeller}
-                      </Link>
-                    </div>
                   </div>
                 </article>
               );
