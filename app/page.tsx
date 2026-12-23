@@ -24,6 +24,8 @@ export default function HomePage() {
   const [welcomeName, setWelcomeName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [enquirySending, setEnquirySending] = useState(false);
+  const [enquiryStatus, setEnquiryStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   useEffect(() => {
     const supabase = supabaseBrowser();
@@ -50,6 +52,28 @@ export default function HomePage() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  async function handleEnquirySubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (enquirySending) return;
+    setEnquirySending(true);
+    setEnquiryStatus(null);
+    const form = event.currentTarget;
+    const payload = Object.fromEntries(new FormData(form).entries());
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error || "Your enquiry could not be sent.");
+      form.reset();
+      setEnquiryStatus({ type: "success", message: result?.message || "Thank you. Your enquiry has been sent." });
+    } catch (error) {
+      setEnquiryStatus({ type: "error", message: error instanceof Error ? error.message : "Please try again shortly." });
+    } finally {
+      setEnquirySending(false);
+    }
+  }
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -321,6 +345,41 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl sm:p-8" aria-labelledby="footer-enquiry-title">
+            <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-400">We are here to help</p>
+                <h3 id="footer-enquiry-title" className="mt-3 text-2xl font-black sm:text-3xl">Have an enquiry?</h3>
+                <p className="mt-3 max-w-md text-sm leading-6 text-slate-400">Send our team a message about buying, selling, advertising, partnerships or using the marketplace. We will get back to you by email.</p>
+              </div>
+              <form onSubmit={handleEnquirySubmit} className="grid gap-4 sm:grid-cols-2">
+                <div className="sr-only" aria-hidden="true"><label htmlFor="enquiry-website">Website</label><input id="enquiry-website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
+                <label className="grid gap-2 text-sm font-semibold text-slate-200">Full name
+                  <input name="fullName" required minLength={2} maxLength={120} autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-slate-200">Email address
+                  <input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-slate-200">Phone number <span className="font-normal text-slate-500">(optional)</span>
+                  <input name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder="Your phone number" className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-slate-200">Enquiry topic
+                  <select name="subject" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900 px-4 py-3 text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20">
+                    <option value="" disabled>Select a topic</option><option value="Buying on the marketplace">Buying on the marketplace</option><option value="Selling on the marketplace">Selling on the marketplace</option><option value="Advertising and promotions">Advertising and promotions</option><option value="Business partnership">Business partnership</option><option value="Account or technical support">Account or technical support</option><option value="Other enquiry">Other enquiry</option>
+                  </select>
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-slate-200 sm:col-span-2">Your message
+                  <textarea name="message" required minLength={10} maxLength={5000} rows={4} placeholder="Tell us how we can help..." className="w-full resize-y rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+                </label>
+                {enquiryStatus && <p role="status" aria-live="polite" className={`sm:col-span-2 rounded-xl px-4 py-3 text-sm ${enquiryStatus.type === "success" ? "border border-emerald-400/30 bg-emerald-400/10 text-emerald-200" : "border border-red-400/30 bg-red-400/10 text-red-200"}`}>{enquiryStatus.message}</p>}
+                <div className="sm:col-span-2">
+                  <button type="submit" disabled={enquirySending} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-cyan-400 px-6 py-3 font-black text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60">{enquirySending ? "Sending enquiry..." : "Send enquiry →"}</button>
+                  <p className="mt-3 text-xs text-slate-500">Your details will only be used to respond to this enquiry.</p>
+                </div>
+              </form>
+            </div>
+          </section>
 
           {/* Follow Us */}
           <div className="mt-10 border-t border-white/10 pt-8">
