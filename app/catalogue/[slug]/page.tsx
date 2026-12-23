@@ -13,6 +13,7 @@ type Product = {
   price: number | null;
   currency_code: string;
   stock_quantity: number | null;
+  image_urls: string[];
 };
 
 type Catalogue = {
@@ -49,7 +50,7 @@ export default function PublicCompanyCataloguePage() {
       setCatalogue(data as Catalogue);
       const { data: items, error: productsError } = await db
         .from("company_catalogue_products")
-        .select("id,title,description,category,price,currency_code,stock_quantity")
+        .select("id,title,description,category,price,currency_code,stock_quantity,image_urls")
         .eq("catalogue_id", data.id)
         .eq("status", "published")
         .order("created_at", { ascending: false });
@@ -86,12 +87,15 @@ export default function PublicCompanyCataloguePage() {
             ) : (
               <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map((product) => (
-                  <article key={product.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <article key={product.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    {product.image_urls?.[0] && <img src={product.image_urls[0]} alt={product.title} className="h-48 w-full bg-slate-100 object-contain" />}
+                    <div className="p-5">
                     <p className="text-xs font-bold uppercase tracking-wide text-blue-700">{product.category || "Company product"}</p>
                     <h2 className="mt-2 text-lg font-black">{product.title}</h2>
                     {product.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{product.description}</p>}
                     <p className="mt-4 text-xl font-black text-blue-800">{product.price === null ? "Price on request" : `${product.currency_code} ${Number(product.price).toLocaleString("en-GH")}`}</p>
                     {product.stock_quantity !== null && <p className="mt-1 text-xs text-slate-500">{product.stock_quantity > 0 ? `${product.stock_quantity} in stock` : "Currently out of stock"}</p>}
+                    </div>
                   </article>
                 ))}
               </section>
