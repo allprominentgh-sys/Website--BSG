@@ -189,6 +189,16 @@ export default function CompanyProfilePage() {
           </p>
         </header>
 
+        <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-black text-blue-950">Company Product Catalogue</h2>
+            <p className="mt-1 text-sm text-blue-800">Create a branded catalogue and manage all your company products in one place.</p>
+          </div>
+          <Link href="/dashboard/catalogue" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">
+            Manage Catalogue →
+          </Link>
+        </section>
+
         {error && (
           <div
             role="alert"
