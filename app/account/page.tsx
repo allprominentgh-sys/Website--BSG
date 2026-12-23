@@ -99,31 +99,34 @@ export default function AccountPage() {
             <h1 className="mt-2 text-3xl font-black">Welcome back{name ? `, ${name}` : ""}!</h1>
             <p className="mt-2 break-all text-sm text-white/80">{email}</p>
           </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-8">
-            <Link href="/dashboard" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
-              <span className="text-2xl" aria-hidden="true">▦</span>
-              <h2 className="mt-3 font-extrabold text-slate-900">My dashboard</h2>
-              <p className="mt-1 text-sm text-slate-500">Manage your marketplace account.</p>
+          <div className="grid grid-cols-2 gap-3 p-4 sm:gap-4 sm:p-8">
+            <Link href="/dashboard" className="group min-h-32 rounded-2xl border border-blue-200 bg-blue-50/70 p-3 transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md sm:min-h-36 sm:p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 text-xl text-white shadow-sm" aria-hidden="true">▦</span>
+              <h2 className="mt-3 text-sm font-extrabold text-slate-900 sm:text-base">My dashboard</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Manage your account.</p>
             </Link>
-            <Link href="/sell" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
-              <span className="text-2xl" aria-hidden="true">＋</span>
-              <h2 className="mt-3 font-extrabold text-slate-900">My listings</h2>
-              <p className="mt-1 text-sm text-slate-500">Create or manage an advert.</p>
+            <Link href="/dashboard/saved-items" className="group min-h-32 rounded-2xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md sm:min-h-36 sm:p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-2xl text-rose-600" aria-hidden="true">♡</span>
+              <h2 className="mt-3 text-sm font-extrabold text-slate-900 sm:text-base">Saved items</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Your bookmarked products.</p>
             </Link>
-            <Link href="/dashboard/saved-items" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
-              <span className="text-2xl" aria-hidden="true">♡</span>
-              <h2 className="mt-3 font-extrabold text-slate-900">Saved items</h2>
-              <p className="mt-1 text-sm text-slate-500">View products you bookmarked.</p>
+            <Link href="/sell" className="group min-h-32 rounded-2xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md sm:min-h-36 sm:p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-xl text-sky-700" aria-hidden="true">＋</span>
+              <h2 className="mt-3 text-sm font-extrabold text-slate-900 sm:text-base">My listings</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Create or manage adverts.</p>
             </Link>
-            <Link href="/chat" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
-              <span className="text-2xl" aria-hidden="true">✉</span>
-              <h2 className="mt-3 font-extrabold text-slate-900">Messages</h2>
-              <p className="mt-1 text-sm text-slate-500">Continue conversations with buyers and sellers.</p>
+            <Link href="/chat" className="group min-h-32 rounded-2xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md sm:min-h-36 sm:p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-xl text-slate-700" aria-hidden="true">✉</span>
+              <h2 className="mt-3 text-sm font-extrabold text-slate-900 sm:text-base">Messages</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Your buyer and seller chats.</p>
             </Link>
-            <Link href="/listings" className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-300 hover:bg-blue-50/60">
-              <span className="text-2xl" aria-hidden="true">⌕</span>
-              <h2 className="mt-3 font-extrabold text-slate-900">Explore marketplace</h2>
-              <p className="mt-1 text-sm text-slate-500">Discover products and services.</p>
+            <Link href="/listings" className="group col-span-2 flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-blue-300 hover:bg-blue-50/50 sm:p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-xl text-indigo-700" aria-hidden="true">⌕</span>
+              <span className="min-w-0">
+                <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Explore marketplace</h2>
+                <p className="mt-1 text-xs text-slate-500">Discover products and services.</p>
+              </span>
+              <span className="ml-auto text-lg text-slate-400" aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
