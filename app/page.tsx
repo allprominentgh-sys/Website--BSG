@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/supabase-browser";
 import LatestListings from "@/components/LatestListings";
@@ -53,7 +53,7 @@ export default function HomePage() {
     };
   }, []);
 
-  async function handleEnquirySubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleEnquirySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (enquirySending) return;
     setEnquirySending(true);
