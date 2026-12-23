@@ -102,7 +102,8 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-400">
+      <section className="bsg-home-hero relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-400">
+        <Link href="/login" className="bsg-hero-login">Login</Link>
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10" />
         <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/10" />
 
