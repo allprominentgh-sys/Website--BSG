@@ -433,11 +433,11 @@ form[action="/listings"] button[type="submit"]:hover {
 }
 .bsg-glass-mobile { display:none; }
 @media (max-width:760px) {
-  .bsg-glass-nav { padding:8px 13px; background:rgba(255,255,255,.72); }
+  .bsg-glass-nav { padding:8px 13px; background:rgba(255,255,255,.60); }
   .bsg-glass-nav-inner { min-height:45px; }
   .bsg-glass-brand { min-width:0; }
   .bsg-glass-mark { width:37px; height:37px; border-radius:12px; }
-  .bsg-glass-links,.bsg-glass-post { display:none; }
+  .bsg-glass-links,.bsg-glass-post { display:none; }\n  .bsg-glass-actions { margin-left:auto; }\n  .bsg-glass-login { display:none; }\n  .bsg-glass-mobile-login { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 15px; border:1px solid rgba(18,59,130,.2); border-radius:13px; color:#123b82; font-size:12px; font-weight:850; background:rgba(255,255,255,.38); box-shadow:0 4px 14px rgba(15,35,75,.06); }
   .bsg-glass-mobile {
     position:fixed; z-index:90; left:12px; right:12px; bottom:max(10px,env(safe-area-inset-bottom));
     display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px;
@@ -470,7 +470,7 @@ a, button { touch-action: manipulation; }
 @media (max-width: 640px) {
   body { font-size: 15px; }
   main { min-width: 0; }
-  .bsg-glass-nav { padding: 7px 12px; }
+  .bsg-glass-nav { padding: 7px 12px; background:rgba(255,255,255,.60); }
   .bsg-glass-nav-inner { min-height: 42px; }
   .bsg-glass-brand strong { font-size: 11px; }
   .bsg-glass-brand small { font-size: 9px; }
