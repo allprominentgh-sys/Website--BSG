@@ -1401,10 +1401,11 @@ export default function ListingsPage() {
                   key={listing.id}
                   className="min-w-0 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-200 transition hover:shadow-md"
                 >
-                  <Link
-                    href={`/listings/${listing.id}`}
-                    className="relative block"
-                  >
+                  <div className="relative">
+                    <Link
+                      href={`/listings/${listing.id}`}
+                      className="relative block"
+                    >
                     <div className="relative aspect-[5/4] w-full overflow-hidden bg-gray-100">
                       {showImage ? (
                         <img
@@ -1428,10 +1429,6 @@ export default function ListingsPage() {
                         </div>
                       )}
 
-                      <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void toggleSavedListing(listing.id); }} aria-label={savedListingIds.includes(listing.id) ? "Remove from saved items" : "Save item"} aria-pressed={savedListingIds.includes(listing.id)} disabled={savingListingId === listing.id} className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/90 text-lg shadow-md backdrop-blur transition hover:scale-105 disabled:opacity-60">
-                        <span className={savedListingIds.includes(listing.id) ? "text-rose-600" : "text-slate-600"}>{savedListingIds.includes(listing.id) ? "♥" : "♡"}</span>
-                      </button>
-
                       {label && promotion && (
                         <span
                           className={`absolute left-2 top-2 rounded-md px-2 py-1 text-[9px] font-extrabold shadow-sm ${promotionStyle(
@@ -1442,7 +1439,11 @@ export default function ListingsPage() {
                         </span>
                       )}
                     </div>
-                  </Link>
+                    </Link>
+                    <button type="button" onClick={() => void toggleSavedListing(listing.id)} aria-label={savedListingIds.includes(listing.id) ? "Remove from saved items" : "Save item"} aria-pressed={savedListingIds.includes(listing.id)} disabled={savingListingId === listing.id} className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/90 text-lg shadow-md backdrop-blur transition hover:scale-105 disabled:opacity-60">
+                      <span className={savedListingIds.includes(listing.id) ? "text-rose-600" : "text-slate-600"}>{savedListingIds.includes(listing.id) ? "♥" : "♡"}</span>
+                    </button>
+                  </div>
 
                   <div className="p-2.5 sm:p-3">
                     <Link href={`/listings/${listing.id}`}>
