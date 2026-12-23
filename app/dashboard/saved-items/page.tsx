@@ -70,7 +70,7 @@ export default function SavedItemsPage() {
       return;
     }
 
-    const order = new Map(ids.map((id: number, index: number) => [id, index]));
+    const order = new Map<number, number>(ids.map((id: number, index: number) => [id, index] as const));
     const sorted = ((listings || []) as SavedListing[]).sort(
       (a, b) => (order.get(a.id) ?? 999999) - (order.get(b.id) ?? 999999)
     );
