@@ -742,3 +742,43 @@ a, button { touch-action: manipulation; }
 @media (prefers-reduced-motion:reduce) {
   .bsg-home-login-overlay,.bsg-home-login-card { animation:none!important; }
 }
+
+
+/* Accessible outlined upload controls for seller/business verification. */
+.bsg-file-input {
+  color:#475569;
+  background:rgba(255,255,255,.92);
+  border-color:#cbd5e1;
+}
+.bsg-file-input::file-selector-button {
+  appearance:none;
+  -webkit-appearance:none;
+  margin-right:12px;
+  padding:9px 17px;
+  border:1.5px solid #2563eb;
+  border-radius:999px;
+  color:#1d4ed8;
+  background:transparent;
+  font:600 13px/1.2 inherit;
+  cursor:pointer;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.bsg-file-input:hover::file-selector-button {
+  color:#1e40af;
+  border-color:#1e40af;
+  background:rgba(37,99,235,.07);
+}
+.bsg-file-input:focus-visible {
+  outline:3px solid rgba(59,130,246,.25);
+  outline-offset:2px;
+}
+.bsg-file-input::-webkit-file-upload-button {
+  margin-right:12px;
+  padding:9px 17px;
+  border:1.5px solid #2563eb;
+  border-radius:999px;
+  color:#1d4ed8;
+  background:transparent;
+  font:600 13px/1.2 inherit;
+  cursor:pointer;
+}
