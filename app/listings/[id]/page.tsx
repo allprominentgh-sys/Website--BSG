@@ -786,6 +786,21 @@ export default function ProductPage() {
             </p>
           )}
 
+          {companyCheckoutEligible ? (
+            <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+              <div>
+                <p className="font-black text-blue-950">Ready to buy from this company?</p>
+                <p className="mt-1 text-sm text-blue-900">Continue to secure BSG checkout for delivery details and your order quote.</p>
+              </div>
+              <Link
+                href={`/checkout?listing=${listing.id}`}
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-black text-white hover:bg-blue-800 sm:mt-0 sm:w-auto"
+              >
+                Buy now · Checkout →
+              </Link>
+            </div>
+          ) : null}
+
           <p className="mt-3 flex items-start gap-2 text-sm text-slate-600">
             <span aria-hidden="true">📍</span>
             <span>{listing.location || "Location not provided"}</span>
