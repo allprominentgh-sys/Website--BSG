@@ -173,7 +173,7 @@ function CompanyCheckoutContent() {
                   {product.track_stock && <p className="mt-1 text-sm text-slate-500">{product.stock_quantity ?? 0} in stock</p>}
                 </div>
                 <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-                  Your product price, stock availability and delivery fee are checked by BSG's server. This page currently provides a quote only; it does not take payment.
+                  BSG checks the product price, stock and delivery fee on the server. If everything is available, you will continue to Paystack. Your order is confirmed only after payment verification.
                 </div>
                 {quote && (
                   <section className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-live="polite">
