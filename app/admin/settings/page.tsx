@@ -262,6 +262,13 @@ export default function AdminSettingsPage() {
         </section>
 
         <section className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5">
+          <Link href="/admin/checkout-settings" className={cardClass}>
+            <div className="text-3xl" aria-hidden="true">🚚</div>
+            <h2 className="mt-4 text-xl font-black">Checkout & Delivery Settings</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">Set the official platform address, regional delivery fees and checkout delivery rules.</p>
+            <span className="mt-5 inline-block font-bold text-blue-700">Configure Checkout →</span>
+          </Link>
+
           <Link href="/admin/advertising" className={cardClass}>
             <div className="text-3xl" aria-hidden="true">
               📢
