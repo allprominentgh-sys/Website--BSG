@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 const adminSections = [
-  { title: "Direct Sales", icon: "🛒", href: "/admin/direct-sales" },
   { title: "Marketplace Listings", icon: "📋", href: "/admin/listings" },
   { title: "Sellers", icon: "👥", href: "/admin/sellers" },
   { title: "Customers", icon: "👤", href: "/admin/customers" },
