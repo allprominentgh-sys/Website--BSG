@@ -66,13 +66,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // This webhook only fulfils successful promotion payments.
-    // Other BSG payment flows continue to be handled by their own endpoints.
+    // Only successful Paystack charge events are fulfilled here.
     if (event.event !== "charge.success") {
       return NextResponse.json({ received: true, processed: false });
     }
 
     const payment = event.data;
+
+    // Company-product checkout has its own order finalization flow.
+    // It re-verifies the transaction directly with Paystack before marking
+    // an order paid or decrementing tracked stock.
+    if (
+      payment &&
+      typeof payment.reference === "string" &&
+      /^bsgco_[a-f0-9]{32}$/i.test(payment.reference)
+    ) {
+      if (payment.status !== "success" || typeof payment.amount !== "number" || !Number.isSafeInteger(payment.amount)) {
+        return NextResponse.json({ received: true, processed: false });
+      }
+
+      const baseUrl = new URL(siteUrl).origin;
+      const verificationResponse = await fetch(
+        `${baseUrl}/api/checkout/paystack/verify`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference: payment.reference }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(20000),
+        }
+      );
+      const verification = await verificationResponse.json().catch(() => null);
+      if (!verificationResponse.ok || verification?.success !== true) {
+        console.error("Company checkout webhook finalization is pending retry:", {
+          reference: payment.reference,
+          status: verificationResponse.status,
+          message: verification?.error ?? verification?.message ?? "Unknown verification error",
+        });
+        return NextResponse.json({ error: "Company checkout payment finalization is pending retry." }, { status: 502 });
+      }
+      return NextResponse.json({
+        received: true,
+        verified: true,
+        processed: true,
+        checkoutOrderNumber: verification.orderNumber,
+      });
+    }
     if (
       !payment ||
       payment.status !== "success" ||
