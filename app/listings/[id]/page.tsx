@@ -980,8 +980,14 @@ export default function ProductPage() {
             <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
               <p className="font-black text-blue-950">Company seller</p>
               <p className="mt-1 text-sm leading-6 text-blue-900">
-                This listing is from a business seller and is eligible for BSG company checkout. Online checkout is being prepared and is not yet available.
+                This is a company-owned product and its business seller is eligible for BSG checkout. Complete your delivery details to continue.
               </p>
+              <Link
+                href={`/checkout?listing=${listing.id}`}
+                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-black text-white hover:bg-blue-800 sm:w-auto"
+              >
+                Continue to checkout →
+              </Link>
             </div>
           ) : (
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
