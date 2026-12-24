@@ -5,6 +5,17 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/supabase-browser";
 
+type CheckoutQuote = {
+  currency: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  deliveryRegion: string;
+  deliveryCity: string;
+};
+
 type Product = {
   id: number;
   title: string;
@@ -28,6 +39,7 @@ export default function CompanyCheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success">("error");
+  const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [form, setForm] = useState({
     customerName: "",
@@ -87,6 +99,7 @@ export default function CompanyCheckoutPage() {
     if (!product || busy) return;
     setBusy(true);
     setMessage("");
+    setQuote(null);
     try {
       const { data: auth, error: authError } = await supabase.auth.getSession();
       const token = auth.session?.access_token;
@@ -112,8 +125,14 @@ export default function CompanyCheckoutPage() {
         window.location.href = result.authorization_url;
         return;
       }
-      setMessage("Checkout request received.");
-      setMessageType("success");
+      if (result.quote) {
+        setQuote(result.quote as CheckoutQuote);
+        setMessage(result.message || "Delivery quote calculated. Payment is not enabled yet.");
+        setMessageType("success");
+      } else {
+        setMessage("The checkout response was incomplete. No payment was taken.");
+        setMessageType("error");
+      }
     } catch {
       setMessage("Unable to reach checkout. Please check your connection and try again.");
       setMessageType("error");
@@ -153,8 +172,20 @@ export default function CompanyCheckoutPage() {
                   {product.track_stock && <p className="mt-1 text-sm text-slate-500">{product.stock_quantity ?? 0} in stock</p>}
                 </div>
                 <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-                  Checkout is being connected to approved delivery rates and payment processing. This form will check availability, but it will not charge you until checkout is enabled.
+                  Your product price, stock availability and delivery fee are checked by BSG's server. This page currently provides a quote only; it does not take payment.
                 </div>
+                {quote && (
+                  <section className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-live="polite">
+                    <h3 className="text-lg font-black text-blue-950">Delivery quote</h3>
+                    <div className="mt-3 space-y-2 text-sm text-blue-950">
+                      <div className="flex justify-between gap-4"><span>Quantity × unit price</span><strong>{quote.quantity} × {quote.currency} {quote.unitPrice.toFixed(2)}</strong></div>
+                      <div className="flex justify-between gap-4"><span>Product subtotal</span><strong>{quote.currency} {quote.subtotal.toFixed(2)}</strong></div>
+                      <div className="flex justify-between gap-4"><span>Delivery ({quote.deliveryCity}, {quote.deliveryRegion})</span><strong>{quote.currency} {quote.deliveryFee.toFixed(2)}</strong></div>
+                      <div className="flex justify-between gap-4 border-t border-blue-200 pt-3 text-base"><span className="font-black">Estimated total</span><strong>{quote.currency} {quote.total.toFixed(2)}</strong></div>
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-blue-900">This is a server-calculated estimate only. No order has been placed and no payment has been taken.</p>
+                  </section>
+                )}
                 <form onSubmit={submit} className="mt-7 space-y-5">
                   <div>
                     <h3 className="text-lg font-black">Customer details</h3>
