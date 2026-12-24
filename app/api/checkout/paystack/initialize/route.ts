@@ -3,93 +3,58 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
-const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-});
+const supabaseAdmin =
+  supabaseUrl && serviceRoleKey
+    ? createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null;
+
+function fail(message: string, status: number) {
+  return NextResponse.json(
+    { success: false, error: message },
+    { status, headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
+}
 
 export async function POST(request: Request) {
+  let orderId: string | null = null;
   try {
-    if (!supabaseUrl || !serviceRoleKey || !paystackSecretKey) {
-      return NextResponse.json(
-        { error: "Payment service is not configured." },
-        { status: 500 }
-      );
+    if (!supabaseAdmin || !paystackSecretKey || !siteUrl) {
+      return fail("Secure checkout is not fully configured.", 503);
     }
 
     const body = await request.json();
-
     const authorization = request.headers.get("authorization") || "";
     const accessToken = authorization.startsWith("Bearer ")
       ? authorization.slice(7).trim()
       : "";
-    if (!accessToken) {
-      return NextResponse.json({ error: "Please sign in before checkout." }, { status: 401 });
-    }
+    if (!accessToken) return fail("Please sign in before checkout.", 401);
 
-    const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
-    if (authError || !authData.user) {
-      return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
-    }
+    const { data: authData, error: authError } =
+      await supabaseAdmin.auth.getUser(accessToken);
+    const buyer = authData.user;
+    if (authError || !buyer) return fail("Your session is invalid. Please sign in again.", 401);
+    if (!buyer.email) return fail("Your account needs a verified email address for payment.", 400);
 
     const listingId = Number(body.listingId);
-    if (!Number.isSafeInteger(listingId) || listingId <= 0) {
-      return NextResponse.json({ error: "A valid company product is required." }, { status: 400 });
-    }
-
-    const { data: listing, error: listingError } = await supabaseAdmin
-      .from("listings")
-      .select("id,seller_id,status,owner_type,price,currency_code,currency,track_stock,stock_quantity,delivery_available")
-      .eq("id", listingId)
-      .maybeSingle();
-    if (listingError) {
-      return NextResponse.json({ error: "Could not verify this product." }, { status: 500 });
-    }
-    if (!listing || String(listing.status || "").toLowerCase() !== "active") {
-      return NextResponse.json({ error: "This product is not available for purchase." }, { status: 404 });
-    }
-    if (listing.owner_type !== "company") {
-      return NextResponse.json({ error: "Only products specifically listed as company-owned products can use BSG checkout." }, { status: 403 });
-    }
-
     const quantity = Number(body.quantity ?? 1);
+    if (!Number.isSafeInteger(listingId) || listingId <= 0) {
+      return fail("A valid company product is required.", 400);
+    }
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000) {
-      return NextResponse.json({ error: "Enter a valid product quantity." }, { status: 400 });
-    }
-    const unitPrice = Number(listing.price);
-    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
-      return NextResponse.json({ error: "This company product does not have a valid purchase price." }, { status: 409 });
-    }
-    if (listing.track_stock && (listing.stock_quantity === null || Number(listing.stock_quantity) < quantity)) {
-      return NextResponse.json({ error: "There is not enough stock available for this quantity." }, { status: 409 });
-    }
-    if (!listing.delivery_available) {
-      return NextResponse.json({ error: "Delivery is not enabled for this product yet." }, { status: 409 });
-    }
-
-    const { data: sellerProfile, error: sellerError } = await supabaseAdmin
-      .from("profiles")
-      .select("account_type")
-      .eq("id", listing.seller_id)
-      .maybeSingle();
-    if (sellerError) {
-      return NextResponse.json({ error: "Could not verify the seller account." }, { status: 500 });
-    }
-    if (sellerProfile?.account_type !== "business") {
-      return NextResponse.json({ error: "Checkout is available only for products listed by company/business sellers." }, { status: 403 });
+      return fail("Enter a valid product quantity.", 400);
     }
 
     const customerName = String(body.customerName ?? "").trim();
-    const customerEmail = String(body.customerEmail ?? "")
-      .trim()
-      .toLowerCase();
+    const customerEmail = String(body.customerEmail ?? "").trim().toLowerCase();
     const customerPhone = String(body.customerPhone ?? "").trim();
     const deliveryAddress = String(body.deliveryAddress ?? "").trim();
     const deliveryRegion = String(body.deliveryRegion ?? "").trim();
@@ -97,113 +62,139 @@ export async function POST(request: Request) {
     const deliveryLandmark = String(body.deliveryLandmark ?? "").trim();
 
     if (
-      !customerName ||
-      !customerEmail ||
+      !customerName || customerName.length > 120 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) ||
-      !customerPhone ||
-      !deliveryAddress ||
-      !deliveryRegion ||
-      !deliveryCity
+      customerEmail !== buyer.email.toLowerCase() ||
+      !customerPhone || customerPhone.length > 30 ||
+      !deliveryAddress || deliveryAddress.length > 300 ||
+      !deliveryRegion || deliveryRegion.length > 100 ||
+      !deliveryCity || deliveryCity.length > 100 ||
+      deliveryLandmark.length > 160
     ) {
-      return NextResponse.json(
-        { error: "Please provide valid customer and delivery details." },
-        { status: 400 }
-      );
+      return fail("Enter valid customer and delivery details. Use the email address on your signed-in account.", 400);
     }
 
-    // Product price and requested stock quantity are validated from the
-    // database above. The browser never supplies a trusted amount. We still
-    // keep payment disabled until approved delivery rates and the order/payment
-    // transaction are implemented atomically.
-    const { data: location, error: locationError } =
-      await supabaseAdmin
-        .from("platform_location_settings")
-        .select(
-          "company_name,address,region,city,landmark,latitude,longitude,is_configured"
-        )
-        .eq("id", 1)
-        .maybeSingle();
-
-    if (locationError) {
-      return NextResponse.json(
-        { error: "Could not load platform delivery settings." },
-        { status: 500 }
-      );
-    }
-
-    if (!location?.is_configured) {
-      return NextResponse.json(
-        { error: "The platform location must be configured by an admin first." },
-        { status: 409 }
-      );
-    }
-
-    const { data: deliverySettings, error: settingsError } = await supabaseAdmin
-      .from("bsg_delivery_settings")
-      .select("bsg_delivery_enabled,is_configured,delivery_method_default,alternative_methods_enabled")
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (settingsError) {
-      return NextResponse.json({ error: "Could not load delivery configuration." }, { status: 500 });
-    }
-    if (!deliverySettings?.is_configured || !deliverySettings.bsg_delivery_enabled) {
-      return NextResponse.json({ error: "BSG delivery has not been configured by the administrator yet." }, { status: 409 });
-    }
-
-    const productCurrency = String(listing.currency_code || listing.currency || "GHS").toUpperCase();
-    const { data: rates, error: rateError } = await supabaseAdmin
-      .from("bsg_delivery_rates")
-      .select("region,city,delivery_fee,currency_code")
-      .eq("enabled", true)
-      .ilike("region", deliveryRegion)
-      .ilike("city", deliveryCity)
-      .limit(2);
-
-    if (rateError) {
-      return NextResponse.json({ error: "Could not verify the delivery fee." }, { status: 500 });
-    }
-    const matchingRate = (rates || []).find(
-      (rate) => String(rate.currency_code || "").toUpperCase() === productCurrency
+    const reference = `bsgco_${randomUUID().replace(/-/g, "")}`;
+    const { data: created, error: createError } = await supabaseAdmin.rpc(
+      "create_bsg_company_checkout_order",
+      {
+        p_buyer_id: buyer.id,
+        p_listing_id: listingId,
+        p_quantity: quantity,
+        p_customer_name: customerName,
+        p_customer_email: customerEmail,
+        p_customer_phone: customerPhone,
+        p_delivery_address: deliveryAddress,
+        p_delivery_region: deliveryRegion,
+        p_delivery_city: deliveryCity,
+        p_delivery_landmark: deliveryLandmark,
+        p_payment_reference: reference,
+      }
     );
-    if (!matchingRate) {
-      return NextResponse.json({ error: "Delivery is not currently available for this region and city in the product currency." }, { status: 409 });
+
+    if (createError || !created?.id || !Number.isFinite(Number(created.amount))) {
+      console.error("Company checkout order creation failed:", createError?.message);
+      const message = createError?.message || "Could not prepare this order.";
+      const status =
+        /unavailable|not eligible|business sellers|not enough stock|delivery|configured|currency/i.test(message)
+          ? 409
+          : 500;
+      return fail(status === 409 ? message : "Could not safely prepare your order. Please try again.", status);
     }
 
-    const deliveryFee = Number(matchingRate.delivery_fee);
-    if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
-      return NextResponse.json({ error: "The configured delivery fee is invalid. Please contact support." }, { status: 409 });
+    orderId = String(created.id);
+    const amountPesewas = Math.round(Number(created.amount) * 100);
+    if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
+      await supabaseAdmin.from("bsg_company_checkout_orders")
+        .update({ payment_status: "FAILED", updated_at: new Date().toISOString() })
+        .eq("id", orderId)
+        .eq("payment_status", "PENDING");
+      return fail("The calculated payment amount is invalid.", 409);
     }
 
-    const subtotal = Math.round(unitPrice * quantity * 100) / 100;
-    const total = Math.round((subtotal + deliveryFee) * 100) / 100;
+    const callbackUrl = new URL("/checkout/complete", new URL(siteUrl).origin).toString();
+    const paystackResponse = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${paystackSecretKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        email: buyer.email,
+        amount: amountPesewas,
+        currency: created.currency,
+        reference,
+        callback_url: callbackUrl,
+        metadata: {
+          checkout_type: "bsg_company_product",
+          checkout_order_id: orderId,
+          order_number: created.order_number,
+          buyer_id: buyer.id,
+          listing_id: listingId,
+          quantity,
+        },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
 
-    // Quote only: no order is inserted and no Paystack charge is started.
-    // Payment remains disabled until atomic order reservation and payment
-    // verification are connected.
+    const paystack = await paystackResponse.json().catch(() => null);
+    const authorizationUrl = paystack?.data?.authorization_url;
+    const accessCode = paystack?.data?.access_code;
+
+    if (!paystackResponse.ok || paystack?.status !== true || !authorizationUrl || !accessCode) {
+      console.error("Paystack initialization failed:", paystack?.message || paystackResponse.status);
+      await supabaseAdmin.from("bsg_company_checkout_orders")
+        .update({ payment_status: "FAILED", updated_at: new Date().toISOString() })
+        .eq("id", orderId)
+        .eq("payment_status", "PENDING");
+      return fail("Paystack could not start this payment. No payment was taken; please try again.", 502);
+    }
+
+    const { error: saveError } = await supabaseAdmin
+      .from("bsg_company_checkout_orders")
+      .update({
+        paystack_access_code: accessCode,
+        paystack_authorization_url: authorizationUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId)
+      .eq("payment_status", "PENDING");
+
+    if (saveError) {
+      console.error("Could not save Paystack checkout session:", saveError.message);
+      return fail("Payment was initialized but the order session could not be saved. Contact support before retrying.", 500);
+    }
+
     return NextResponse.json(
       {
         success: true,
-        paymentEnabled: false,
-        message: "Your company-product delivery quote is ready. Payment is not enabled yet.",
+        paymentEnabled: true,
+        orderId,
+        orderNumber: created.order_number,
+        authorization_url: authorizationUrl,
         quote: {
-          productId: listing.id,
-          quantity,
-          currency: productCurrency,
-          unitPrice,
-          subtotal,
-          deliveryFee,
-          total,
-          deliveryRegion: matchingRate.region,
-          deliveryCity: matchingRate.city,
+          currency: created.currency,
+          quantity: created.quantity,
+          unitPrice: created.unit_price,
+          subtotal: created.subtotal,
+          deliveryFee: created.delivery_fee,
+          total: created.amount,
+          deliveryRegion,
+          deliveryCity,
         },
       },
       { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request." },
-      { status: 400 }
-    );
+  } catch (error) {
+    console.error("Company checkout initialization error:", error);
+    if (orderId && supabaseAdmin) {
+      await supabaseAdmin.from("bsg_company_checkout_orders")
+        .update({ payment_status: "FAILED", updated_at: new Date().toISOString() })
+        .eq("id", orderId)
+        .eq("payment_status", "PENDING");
+    }
+    return fail("Unable to initialize checkout. Please try again.", 500);
   }
 }
