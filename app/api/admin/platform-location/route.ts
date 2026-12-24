@@ -109,7 +109,10 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    const candidate = { ...defaultSettings, ...updates };
+    const { data: existing, error: existingError } = await context.db
+      .from(TABLE_NAME).select("*").eq("id", SETTINGS_ID).maybeSingle();
+    if (existingError) return jsonError("Could not verify existing platform location settings.", 500);
+    const candidate = { ...defaultSettings, ...(existing ?? {}), ...updates };
     const complete = Boolean(
       String(candidate.company_name || "").trim() &&
       String(candidate.address || "").trim() &&
