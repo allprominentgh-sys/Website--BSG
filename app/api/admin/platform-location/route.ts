@@ -1,104 +1,58 @@
-
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { createHmac, timingSafeEqual } from "crypto";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const TABLE_NAME = "platform_location_settings";
 const SETTINGS_ID = 1;
+const ADMIN_EMAIL = "admin@bestsalesgh.com";
+const COOKIE_NAME = "bsg_admin_session";
+
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ success: false, message }, {
+    status,
+    headers: { "Cache-Control": "no-store, max-age=0" },
+  });
+}
 
 async function getAdminContext() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
-    throw new Error("Missing required Supabase environment variables.");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  if (!url || !serviceKey || !secret) {
+    return { response: jsonError("Server configuration is incomplete.", 500) };
   }
 
   const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return { response: jsonError("Unauthorized. Please sign in as Admin.", 401) };
 
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
-        } catch {
-          // Cookie updates may be unavailable in some server contexts.
-        }
-      },
-    },
-  });
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return {
-      response: NextResponse.json(
-        { success: false, message: "Please log in first." },
-        { status: 401 }
-      ),
-    };
+  const parts = token.split(".");
+  if (parts.length !== 2) return { response: jsonError("Invalid administrator session.", 401) };
+  const [payload, signature] = parts;
+  const expected = createHmac("sha256", secret).update(payload).digest("base64url");
+  const suppliedBytes = Buffer.from(signature);
+  const expectedBytes = Buffer.from(expected);
+  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+    return { response: jsonError("Invalid administrator session.", 401) };
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("account_type")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (
-    profileError ||
-    !profile ||
-    !["admin", "administrator"].includes(
-      String(profile.account_type ?? "").toLowerCase()
-    )
-  ) {
-    return {
-      response: NextResponse.json(
-        {
-          success: false,
-          message: "Administrator access is required.",
-        },
-        { status: 403 }
-      ),
-    };
+  try {
+    const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (session.email !== ADMIN_EMAIL || typeof session.expiresAt !== "number" || session.expiresAt <= Date.now()) {
+      return { response: jsonError("Administrator session expired. Please sign in again.", 401) };
+    }
+  } catch {
+    return { response: jsonError("Invalid administrator session.", 401) };
   }
 
-  // Server-side only. Never expose this key in a NEXT_PUBLIC_ variable.
-  const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+  const db = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
   });
-
-  return { user, adminSupabase };
-}
-
-function errorResponse(error: unknown) {
-  console.error("Platform location API error:", error);
-
-  return NextResponse.json(
-    {
-      success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "An unexpected server error occurred.",
-    },
-    { status: 500 }
-  );
+  return { db };
 }
 
 const defaultSettings = {
@@ -117,156 +71,68 @@ const defaultSettings = {
 export async function GET() {
   try {
     const context = await getAdminContext();
-
-    if ("response" in context) {
-      return context.response;
-    }
-
-    const { data, error } = await context.adminSupabase
-      .from(TABLE_NAME)
-      .select("*")
-      .eq("id", SETTINGS_ID)
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json(
-        { success: false, message: error.message },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      settings: data ?? defaultSettings,
+    if ("response" in context) return context.response;
+    const { data, error } = await context.db.from(TABLE_NAME).select("*").eq("id", SETTINGS_ID).maybeSingle();
+    if (error) return jsonError("Could not load platform location settings.", 500);
+    return NextResponse.json({ success: true, settings: data ?? defaultSettings }, {
+      headers: { "Cache-Control": "no-store, max-age=0" },
     });
   } catch (error) {
-    return errorResponse(error);
+    console.error("Platform location GET failed:", error);
+    return jsonError("Unexpected server error.", 500);
   }
 }
 
-export async function PATCH(request: Request) {
+export async function PATCH(request: NextRequest) {
   try {
     const context = await getAdminContext();
-
-    if ("response" in context) {
-      return context.response;
-    }
-
+    if ("response" in context) return context.response;
     const body = await request.json();
-
-    const textFields = [
-      "company_name",
-      "address",
-      "region",
-      "city",
-      "landmark",
-      "ghana_post_gps",
-    ] as const;
-
+    const textFields = ["company_name", "address", "region", "city", "landmark", "ghana_post_gps"] as const;
     const updates: Record<string, unknown> = {};
 
     for (const field of textFields) {
       if (body[field] !== undefined) {
-        if (typeof body[field] !== "string") {
-          return NextResponse.json(
-            {
-              success: false,
-              message: `${field} must be text.`,
-            },
-            { status: 400 }
-          );
+        if (typeof body[field] !== "string" || body[field].length > 300) {
+          return jsonError(field + " must be text (300 characters maximum).", 400);
         }
-
         updates[field] = body[field].trim();
       }
     }
-
     for (const field of ["latitude", "longitude"] as const) {
       if (body[field] !== undefined) {
         const value = body[field];
-
-        if (value === null || value === "") {
-          updates[field] = null;
-        } else if (
-          typeof value === "number" &&
-          Number.isFinite(value) &&
-          (field === "latitude"
-            ? value >= -90 && value <= 90
-            : value >= -180 && value <= 180)
-        ) {
-          updates[field] = value;
-        } else {
-          return NextResponse.json(
-            {
-              success: false,
-              message: `Invalid ${field}.`,
-            },
-            { status: 400 }
-          );
-        }
+        if (value === null || value === "") updates[field] = null;
+        else if (typeof value === "number" && Number.isFinite(value) &&
+          (field === "latitude" ? value >= -90 && value <= 90 : value >= -180 && value <= 180)) updates[field] = value;
+        else return jsonError("Invalid " + field + ".", 400);
       }
     }
 
-    if (body.is_configured !== undefined) {
-      if (typeof body.is_configured !== "boolean") {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "is_configured must be true or false.",
-          },
-          { status: 400 }
-        );
-      }
-
-      updates.is_configured = body.is_configured;
+    const candidate = { ...defaultSettings, ...updates };
+    const complete = Boolean(
+      String(candidate.company_name || "").trim() &&
+      String(candidate.address || "").trim() &&
+      String(candidate.region || "").trim() &&
+      String(candidate.city || "").trim()
+    );
+    if (body.is_configured === true && !complete) {
+      return jsonError("Complete the company name, address, region and city before marking the location configured.", 400);
     }
-
-    if (
-      updates.company_name !== undefined &&
-      !(updates.company_name as string)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Company name cannot be empty.",
-        },
-        { status: 400 }
-      );
-    }
-
-    const { data, error } = await context.adminSupabase
-      .from(TABLE_NAME)
-      .upsert(
-        {
-          ...defaultSettings,
-          ...updates,
-          id: SETTINGS_ID,
-          updated_at: new Date().toISOString(),
-          updated_by: context.user.id,
-        },
-        { onConflict: "id" }
-      )
-      .select("*")
-      .single();
+    updates.is_configured = body.is_configured === false ? false : complete;
+    const { data, error } = await context.db.from(TABLE_NAME).upsert({
+      ...updates,
+      id: SETTINGS_ID,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "id" }).select("*").single();
 
     if (error) {
-      console.error("Supabase location save error:", error);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: error.message,
-        },
-        { status: 500 }
-      );
+      console.error("Platform location save failed:", error.message);
+      return jsonError("Could not save platform location settings.", 500);
     }
-
-    return NextResponse.json({
-      success: true,
-      message: "Platform location settings saved successfully.",
-      settings: data,
-    });
+    return NextResponse.json({ success: true, message: "Platform location settings saved.", settings: data });
   } catch (error) {
-    return errorResponse(error);
+    console.error("Platform location PATCH failed:", error);
+    return jsonError("Unexpected server error.", 500);
   }
 }
