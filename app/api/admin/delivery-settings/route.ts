@@ -64,10 +64,21 @@ export async function PATCH(request: NextRequest) {
     }
     updates.is_configured = body.is_configured;
   }
-  const { data, error } = await context.db.from("bsg_delivery_settings").upsert({
-    id: 1, bsg_delivery_enabled: true, delivery_method_default: "BSG_DELIVERY",
-    alternative_methods_enabled: false, is_configured: false, ...updates,
-  }, { onConflict: "id" }).select("*").single();
+  const { data: existing, error: existingError } = await context.db
+    .from("bsg_delivery_settings").select("*").eq("id", 1).maybeSingle();
+  if (existingError) return NextResponse.json({ success: false, message: "Could not verify existing delivery settings." }, { status: 500 });
+  const merged = {
+    id: 1,
+    bsg_delivery_enabled: true,
+    delivery_method_default: "BSG_DELIVERY",
+    alternative_methods_enabled: false,
+    is_configured: false,
+    ...(existing ?? {}),
+    ...updates,
+  };
+  const { data, error } = await context.db.from("bsg_delivery_settings").upsert(
+    merged, { onConflict: "id" }
+  ).select("*").single();
   if (error) return NextResponse.json({ success: false, message: "Could not save delivery settings." }, { status: 500 });
   return NextResponse.json({ success: true, settings: data, message: "Delivery settings saved." });
 }
