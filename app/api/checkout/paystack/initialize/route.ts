@@ -26,6 +26,48 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
+    const authorization = request.headers.get("authorization") || "";
+    const accessToken = authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    if (!accessToken) {
+      return NextResponse.json({ error: "Please sign in before checkout." }, { status: 401 });
+    }
+
+    const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
+    }
+
+    const listingId = Number(body.listingId);
+    if (!Number.isSafeInteger(listingId) || listingId <= 0) {
+      return NextResponse.json({ error: "A valid company product is required." }, { status: 400 });
+    }
+
+    const { data: listing, error: listingError } = await supabaseAdmin
+      .from("listings")
+      .select("id,seller_id,status,price,currency_code,track_stock,stock_quantity,delivery_available")
+      .eq("id", listingId)
+      .maybeSingle();
+    if (listingError) {
+      return NextResponse.json({ error: "Could not verify this product." }, { status: 500 });
+    }
+    if (!listing || String(listing.status || "").toLowerCase() !== "active") {
+      return NextResponse.json({ error: "This product is not available for purchase." }, { status: 404 });
+    }
+
+    const { data: sellerProfile, error: sellerError } = await supabaseAdmin
+      .from("profiles")
+      .select("account_type")
+      .eq("id", listing.seller_id)
+      .maybeSingle();
+    if (sellerError) {
+      return NextResponse.json({ error: "Could not verify the seller account." }, { status: 500 });
+    }
+    if (sellerProfile?.account_type !== "business") {
+      return NextResponse.json({ error: "Checkout is available only for products listed by company/business sellers." }, { status: 403 });
+    }
+
     const customerName = String(body.customerName ?? "").trim();
     const customerEmail = String(body.customerEmail ?? "")
       .trim()
