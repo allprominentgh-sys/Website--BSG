@@ -1,8 +1,8 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 type PaystackPayment = {
   reference?: unknown;
@@ -18,10 +18,10 @@ type PaystackEvent = {
 
 export async function POST(request: NextRequest) {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
-  if (!secretKey) {
-    console.error("Paystack webhook secret is not configured.");
-
+  if (!secretKey || !siteUrl) {
+    console.error("Paystack webhook configuration is incomplete.");
     return NextResponse.json(
       { error: "Webhook configuration is missing." },
       { status: 500 }
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Read the raw body because Paystack signs the original payload.
+    // Paystack signs the exact raw request body.
     const rawBody = await request.text();
     const signature = request.headers.get("x-paystack-signature");
 
@@ -40,11 +40,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify the signature using the Paystack secret key.
     const expectedSignature = createHmac("sha512", secretKey)
       .update(rawBody)
       .digest("hex");
-
     const actualBuffer = Buffer.from(signature, "hex");
     const expectedBuffer = Buffer.from(expectedSignature, "hex");
 
@@ -59,7 +57,6 @@ export async function POST(request: NextRequest) {
     }
 
     let event: PaystackEvent;
-
     try {
       event = JSON.parse(rawBody) as PaystackEvent;
     } catch {
@@ -69,65 +66,73 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Ignore events this endpoint does not process.
+    // This webhook only fulfils successful promotion payments.
+    // Other BSG payment flows continue to be handled by their own endpoints.
     if (event.event !== "charge.success") {
-      return NextResponse.json({ received: true });
+      return NextResponse.json({ received: true, processed: false });
     }
 
     const payment = event.data;
-
-    // Validate every field before using it.
     if (
       !payment ||
       payment.status !== "success" ||
       typeof payment.reference !== "string" ||
-      payment.reference.length < 1 ||
-      payment.reference.length > 100 ||
+      !/^bsgpromo_[a-f0-9]{32}$/i.test(payment.reference) ||
       typeof payment.amount !== "number" ||
       !Number.isSafeInteger(payment.amount) ||
       payment.amount <= 0 ||
       payment.currency !== "GHS"
     ) {
-      return NextResponse.json(
-        { error: "Invalid payment notification." },
-        { status: 400 }
-      );
+      // Do not process unrelated or malformed notifications here.
+      return NextResponse.json({ received: true, processed: false });
     }
 
-    /*
-     * IMPORTANT:
-     * This endpoint verifies the Paystack signature and validates
-     * the notification's fields. It does NOT yet mark an order or
-     * advertisement as paid.
-     *
-     * Before production, connect this handler to your Supabase
-     * payment records and:
-     * 1. Find the pending payment by its reference.
-     * 2. Compare the expected amount and currency.
-     * 3. Confirm the customer and payment purpose.
-     * 4. Update the payment status atomically to prevent duplicates.
-     * 5. Activate the ad or fulfil the order only after verification.
-     */
+    // Do not trust the webhook's amount alone. The verification endpoint
+    // fetches the transaction directly from Paystack, checks the saved
+    // promotion amount/currency/reference, and performs idempotent activation
+    // plus the optional BTool entitlement.
+    const baseUrl = siteUrl.replace(/\\/+$/, "");
+    const verificationResponse = await fetch(
+      `${baseUrl}/api/payments/verify`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: payment.reference }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
+      }
+    );
 
-    console.info("Verified Paystack notification received.", {
-      reference: payment.reference,
-      amount: payment.amount,
-      currency: payment.currency,
-    });
+    const verification = await verificationResponse.json().catch(() => null);
+
+    if (!verificationResponse.ok || verification?.success !== true) {
+      console.error("Promotion webhook verification/activation did not complete:", {
+        reference: payment.reference,
+        status: verificationResponse.status,
+        message: verification?.error ?? verification?.message ?? "Unknown verification error",
+      });
+
+      // A non-2xx response asks Paystack to retry instead of silently
+      // acknowledging a payment that has not yet been activated.
+      return NextResponse.json(
+        { error: "Payment verification or activation is pending retry." },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({
       received: true,
       verified: true,
-      processed: false,
-      message:
-        "Webhook signature verified. Database payment processing is not yet configured.",
+      processed: true,
+      reference: payment.reference,
+      promotionStatus: verification.promotionStatus,
+      btoolSelected: verification.btoolSelected === true,
     });
   } catch (error) {
     console.error(
-      "Paystack webhook error:",
+      "Paystack webhook processing error:",
       error instanceof Error ? error.message : "Unknown error"
     );
-
     return NextResponse.json(
       { error: "Could not process webhook." },
       { status: 500 }
