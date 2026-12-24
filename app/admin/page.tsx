@@ -8,6 +8,7 @@ const adminSections = [
   { title: "Customers", icon: "👤", href: "/admin/customers" },
   { title: "Orders", icon: "📦", href: "/admin/orders" },
   { title: "Delivery & Tracking", icon: "🚚", href: "/admin/delivery" },
+  { title: "Checkout & Delivery Settings", icon: "⚙️", href: "/admin/checkout-settings" },
   { title: "Payments", icon: "💳", href: "/admin/payments" },
   { title: "Revenue & Payments", icon: "💰", href: "/admin/revenue" },
   { title: "Advertising", icon: "📢", href: "/admin/advertising" },
