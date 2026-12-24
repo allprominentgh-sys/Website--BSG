@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     // fetches the transaction directly from Paystack, checks the saved
     // promotion amount/currency/reference, and performs idempotent activation
     // plus the optional BTool entitlement.
-    const baseUrl = siteUrl.replace(/\\/+$/, "");
+    const baseUrl = new URL(siteUrl).origin;
     const verificationResponse = await fetch(
       `${baseUrl}/api/payments/verify`,
       {
