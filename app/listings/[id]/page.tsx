@@ -972,6 +972,22 @@ export default function ProductPage() {
             </p>
           </div>
 
+          {seller?.account_type === "business" ? (
+            <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <p className="font-black text-blue-950">Company seller</p>
+              <p className="mt-1 text-sm leading-6 text-blue-900">
+                This listing is from a business seller and is eligible for BSG company checkout. Online checkout is being prepared and is not yet available.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="font-black text-slate-800">Marketplace enquiry</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Direct online checkout is reserved for company sellers. Contact this individual seller to discuss the item.
+              </p>
+            </div>
+          )}
+
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button
               type="button"
