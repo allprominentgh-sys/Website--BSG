@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://prominent.mkt/sitemap.xml",
+    sitemap: "https://bestsalesgh.com/sitemap.xml",
   };
 }
