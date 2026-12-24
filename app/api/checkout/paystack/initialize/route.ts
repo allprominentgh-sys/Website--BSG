@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const { data: listing, error: listingError } = await supabaseAdmin
       .from("listings")
-      .select("id,seller_id,status,price,currency_code,track_stock,stock_quantity,delivery_available")
+      .select("id,seller_id,status,owner_type,price,currency_code,currency,track_stock,stock_quantity,delivery_available")
       .eq("id", listingId)
       .maybeSingle();
     if (listingError) {
@@ -54,6 +54,24 @@ export async function POST(request: Request) {
     }
     if (!listing || String(listing.status || "").toLowerCase() !== "active") {
       return NextResponse.json({ error: "This product is not available for purchase." }, { status: 404 });
+    }
+    if (listing.owner_type !== "company") {
+      return NextResponse.json({ error: "Only products specifically listed as company-owned products can use BSG checkout." }, { status: 403 });
+    }
+
+    const quantity = Number(body.quantity ?? 1);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000) {
+      return NextResponse.json({ error: "Enter a valid product quantity." }, { status: 400 });
+    }
+    const unitPrice = Number(listing.price);
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      return NextResponse.json({ error: "This company product does not have a valid purchase price." }, { status: 409 });
+    }
+    if (listing.track_stock && (listing.stock_quantity === null || Number(listing.stock_quantity) < quantity)) {
+      return NextResponse.json({ error: "There is not enough stock available for this quantity." }, { status: 409 });
+    }
+    if (!listing.delivery_available) {
+      return NextResponse.json({ error: "Delivery is not enabled for this product yet." }, { status: 409 });
     }
 
     const { data: sellerProfile, error: sellerError } = await supabaseAdmin
@@ -93,9 +111,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Do not accept prices or totals supplied by the browser.
-    // Product lookup, stock checks, and server-side total calculation
-    // must be connected before this endpoint is used for live orders.
+    // Product price and requested stock quantity are validated from the
+    // database above. The browser never supplies a trusted amount. We still
+    // keep payment disabled until approved delivery rates and the order/payment
+    // transaction are implemented atomically.
     const { data: location, error: locationError } =
       await supabaseAdmin
         .from("platform_location_settings")
