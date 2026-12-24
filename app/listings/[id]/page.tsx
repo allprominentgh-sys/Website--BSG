@@ -23,6 +23,7 @@ type Listing = {
   subcategory: string | null;
   created_at: string | null;
   seller_id: string;
+  owner_type: string | null;
 };
 
 type ListingImage = {
@@ -135,7 +136,7 @@ export default function ProductPage() {
               .select(`
                 id, title, description, price, currency_code, currency,
                 location, status, featured, category, subcategory,
-                created_at, seller_id
+                created_at, seller_id, owner_type
               `)
               .eq("id", listingId)
               .maybeSingle(),
@@ -588,6 +589,9 @@ export default function ProductPage() {
         ? "Individual Seller"
         : "Seller";
 
+  const companyCheckoutEligible =
+    listing.owner_type === "company" && seller?.account_type === "business";
+
   const displayPrice =
     listing.price === null
       ? "Price not set"
@@ -972,7 +976,7 @@ export default function ProductPage() {
             </p>
           </div>
 
-          {seller?.account_type === "business" ? (
+          {companyCheckoutEligible ? (
             <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
               <p className="font-black text-blue-950">Company seller</p>
               <p className="mt-1 text-sm leading-6 text-blue-900">
