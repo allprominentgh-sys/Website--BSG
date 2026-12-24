@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -30,7 +31,7 @@ type Product = {
   seller_id: string;
 };
 
-export default function CompanyCheckoutPage() {
+function CompanyCheckoutContent() {
   const params = useSearchParams();
   const listingId = params.get("listing");
   const supabase = useMemo(() => supabaseBrowser(), []);
@@ -217,5 +218,19 @@ export default function CompanyCheckoutPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function CompanyCheckoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+          <p className="font-semibold text-slate-600">Preparing secure checkout…</p>
+        </main>
+      }
+    >
+      <CompanyCheckoutContent />
+    </Suspense>
   );
 }
