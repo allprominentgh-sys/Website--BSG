@@ -138,15 +138,67 @@ export async function POST(request: Request) {
       );
     }
 
-    // Temporary safety gate: never initialize a charge using a
-    // browser-supplied amount. The real checkout must calculate this
-    // from verified listing prices and an approved delivery fee.
+    const { data: deliverySettings, error: settingsError } = await supabaseAdmin
+      .from("bsg_delivery_settings")
+      .select("bsg_delivery_enabled,is_configured,delivery_method_default,alternative_methods_enabled")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (settingsError) {
+      return NextResponse.json({ error: "Could not load delivery configuration." }, { status: 500 });
+    }
+    if (!deliverySettings?.is_configured || !deliverySettings.bsg_delivery_enabled) {
+      return NextResponse.json({ error: "BSG delivery has not been configured by the administrator yet." }, { status: 409 });
+    }
+
+    const productCurrency = String(listing.currency_code || listing.currency || "GHS").toUpperCase();
+    const { data: rates, error: rateError } = await supabaseAdmin
+      .from("bsg_delivery_rates")
+      .select("region,city,delivery_fee,currency_code")
+      .eq("enabled", true)
+      .ilike("region", deliveryRegion)
+      .ilike("city", deliveryCity)
+      .limit(2);
+
+    if (rateError) {
+      return NextResponse.json({ error: "Could not verify the delivery fee." }, { status: 500 });
+    }
+    const matchingRate = (rates || []).find(
+      (rate) => String(rate.currency_code || "").toUpperCase() === productCurrency
+    );
+    if (!matchingRate) {
+      return NextResponse.json({ error: "Delivery is not currently available for this region and city in the product currency." }, { status: 409 });
+    }
+
+    const deliveryFee = Number(matchingRate.delivery_fee);
+    if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+      return NextResponse.json({ error: "The configured delivery fee is invalid. Please contact support." }, { status: 409 });
+    }
+
+    const subtotal = Math.round(unitPrice * quantity * 100) / 100;
+    const total = Math.round((subtotal + deliveryFee) * 100) / 100;
+
+    // Quote only: no order is inserted and no Paystack charge is started.
+    // Payment remains disabled until atomic order reservation and payment
+    // verification are connected.
     return NextResponse.json(
       {
-        error:
-          "Checkout is not enabled yet. Server-side product pricing, stock validation, and delivery fees must be connected first.",
+        success: true,
+        paymentEnabled: false,
+        message: "Your company-product delivery quote is ready. Payment is not enabled yet.",
+        quote: {
+          productId: listing.id,
+          quantity,
+          currency: productCurrency,
+          unitPrice,
+          subtotal,
+          deliveryFee,
+          total,
+          deliveryRegion: matchingRate.region,
+          deliveryCity: matchingRate.city,
+        },
       },
-      { status: 409 }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch {
     return NextResponse.json(
