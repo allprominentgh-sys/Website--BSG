@@ -13,6 +13,15 @@ type CompanyOrder = {
   payment_verified_at: string | null; expires_at: string; created_at: string; updated_at: string;
 };
 
+type OrderEvent = {
+  id: string;
+  previous_status: string;
+  new_status: string;
+  changed_by: string;
+  note: string | null;
+  created_at: string;
+};
+
 function amount(value: number, currency: string) {
   return new Intl.NumberFormat("en-GH", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(value || 0));
 }
