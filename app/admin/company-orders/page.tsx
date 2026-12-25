@@ -1,0 +1,100 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+
+type CompanyOrder = {
+  id: string; order_number: string; buyer_id: string; seller_id: string; listing_id: number;
+  product_title: string; quantity: number; unit_price: number; subtotal: number; delivery_fee: number;
+  total_amount: number; currency_code: string; customer_name: string; customer_email: string;
+  customer_phone: string; delivery_address: string; region: string; city: string; landmark: string | null;
+  delivery_rate_region: string; delivery_rate_city: string; payment_reference: string;
+  payment_status: string; order_status: string; paystack_transaction_id: string | null;
+  payment_verified_at: string | null; expires_at: string; created_at: string; updated_at: string;
+};
+
+function amount(value: number, currency: string) {
+  return new Intl.NumberFormat("en-GH", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(value || 0));
+}
+function date(value: string | null) { return value ? new Date(value).toLocaleString("en-GH") : "—"; }
+
+export default function AdminCompanyOrdersPage() {
+  const [orders, setOrders] = useState<CompanyOrder[]>([]);
+  const [search, setSearch] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selected, setSelected] = useState<CompanyOrder | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const session = await fetch("/api/admin/session", { credentials: "include", cache: "no-store" });
+      const sessionData = await session.json().catch(() => ({}));
+      if (!session.ok || sessionData.authenticated !== true) throw new Error("Your Admin session has expired. Please sign in again.");
+      const response = await fetch("/api/admin/company-checkout-orders?limit=200", { credentials: "include", cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Unable to load company orders.");
+      setOrders(Array.isArray(result.orders) ? result.orders : []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load company orders."); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const filtered = useMemo(() => orders.filter(order => {
+    const term = search.trim().toLowerCase();
+    const matchesSearch = !term || [order.order_number, order.product_title, order.customer_name, order.customer_email, order.customer_phone, order.payment_reference, order.region, order.city].some(v => String(v ?? "").toLowerCase().includes(term));
+    return matchesSearch && (paymentFilter === "all" || order.payment_status === paymentFilter) && (statusFilter === "all" || order.order_status === statusFilter);
+  }), [orders, search, paymentFilter, statusFilter]);
+
+  const card: React.CSSProperties = { background: "#fff", border: "1px solid #dbe3ef", borderRadius: 14, padding: 16, minWidth: 0 };
+  const button: React.CSSProperties = { border: 0, borderRadius: 9, background: "#2453e6", color: "#fff", padding: "10px 14px", fontWeight: 700, cursor: "pointer" };
+
+  return <main style={{ minHeight: "100vh", background: "#f4f7fb", color: "#111827", padding: "22px 14px 48px" }}>
+    <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+      <Link href="/admin/orders" style={{ color: "#2453e6", fontWeight: 700, textDecoration: "none" }}>← Back to All Orders</Link>
+      <header style={{ margin: "24px 0" }}>
+        <h1 style={{ fontSize: 30, fontWeight: 900, margin: 0 }}>Company Checkout Orders</h1>
+        <p style={{ color: "#64748b", lineHeight: 1.7 }}>Orders created through BSG company-product checkout. Payment status is verified by Paystack; this screen does not manually mark payments as paid.</p>
+      </header>
+      {error && <section role="alert" style={{ ...card, color: "#991b1b", background: "#fef2f2", marginBottom: 16 }}><strong>{error}</strong><p><Link href="/admin/login">Open Admin Login</Link></p><button style={button} onClick={() => void load()}>Try Again</button></section>}
+      <section style={{ ...card, display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+        <input aria-label="Search company orders" placeholder="Search order, product, customer or reference..." value={search} onChange={e => setSearch(e.target.value)} style={{ flex: "1 1 260px", minWidth: 0, padding: 12, border: "1px solid #cbd5e1", borderRadius: 9 }} />
+        <select aria-label="Payment status" value={paymentFilter} onChange={e => setPaymentFilter(e.target.value)} style={{ padding: 12, border: "1px solid #cbd5e1", borderRadius: 9 }}>
+          <option value="all">All payment statuses</option>{["PENDING","PAID","FAILED","ABANDONED","REFUNDED"].map(v => <option key={v}>{v}</option>)}
+        </select>
+        <select aria-label="Order status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ padding: 12, border: "1px solid #cbd5e1", borderRadius: 9 }}>
+          <option value="all">All order statuses</option>{["AWAITING_PAYMENT","PROCESSING","CONFIRMED","DISPATCHED","DELIVERED","CANCELLED"].map(v => <option key={v}>{v}</option>)}
+        </select>
+        <button style={button} onClick={() => void load()} disabled={loading}>{loading ? "Loading..." : "Refresh"}</button>
+      </section>
+      <p style={{ color: "#64748b" }}>{filtered.length} matching orders · Showing latest {orders.length} records (maximum 200).</p>
+      {loading ? <section style={card}>Loading company checkout orders...</section> : !error && filtered.length === 0 ? <section style={card}>No matching company checkout orders found.</section> :
+        <section style={{ display: "grid", gap: 12 }}>{filtered.map(order => <article key={order.id} style={card}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ minWidth: 0, flex: "1 1 280px" }}>
+              <p style={{ margin: "0 0 5px", color: "#64748b", fontSize: 12 }}>ORDER {order.order_number}</p>
+              <h2 style={{ margin: "0 0 8px", fontSize: 19 }}>{order.product_title}</h2>
+              <p><strong>Customer:</strong> {order.customer_name} · {order.customer_phone}</p>
+              <p><strong>Quantity:</strong> {order.quantity} · <strong>Total:</strong> {amount(order.total_amount, order.currency_code)}</p>
+              <p><strong>Payment:</strong> {order.payment_status} · <strong>Fulfilment:</strong> {order.order_status}</p>
+              <p style={{ color: "#64748b", fontSize: 13 }}>Created: {date(order.created_at)}</p>
+            </div>
+            <button style={{ ...button, alignSelf: "center" }} onClick={() => setSelected(order)}>View Details</button>
+          </div>
+        </article>)}</section>}
+      {selected && <div role="dialog" aria-modal="true" aria-labelledby="company-order-detail-title" onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 14, background: "rgba(15,23,42,.65)" }}>
+        <section onClick={e => e.stopPropagation()} style={{ ...card, width: "100%", maxWidth: 680, maxHeight: "88vh", overflowY: "auto" }}>
+          <h2 id="company-order-detail-title">Company Order Details</h2>
+          {[
+            ["Order number",selected.order_number],["Order ID",selected.id],["Product",selected.product_title],["Listing ID",String(selected.listing_id)],["Seller ID",selected.seller_id],["Buyer ID",selected.buyer_id],["Customer",selected.customer_name],["Customer email",selected.customer_email],["Customer phone",selected.customer_phone],["Quantity",String(selected.quantity)],["Unit price",amount(selected.unit_price,selected.currency_code)],["Subtotal",amount(selected.subtotal,selected.currency_code)],["Delivery fee",amount(selected.delivery_fee,selected.currency_code)],["Total",amount(selected.total_amount,selected.currency_code)],["Delivery address",selected.delivery_address],["Region / city",selected.region+" / "+selected.city],["Landmark",selected.landmark || "—"],["Payment status",selected.payment_status],["Order status",selected.order_status],["Payment reference",selected.payment_reference],["Paystack transaction",selected.paystack_transaction_id || "—"],["Payment verified",date(selected.payment_verified_at)],["Created",date(selected.created_at)],["Updated",date(selected.updated_at)]
+          ].map(([label,value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}
+          <p style={{ background: "#eff6ff", padding: 12, borderRadius: 9, color: "#1e40af" }}>Payment status is controlled by server-side Paystack verification. Fulfilment status updates are not enabled here yet.</p>
+          <button style={button} onClick={() => setSelected(null)}>Close</button>
+        </section>
+      </div>}
+    </div>
+  </main>;
+}
