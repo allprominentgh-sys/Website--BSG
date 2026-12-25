@@ -7,7 +7,7 @@ type CompanyOrder = {
   id: string; order_number: string; buyer_id: string; seller_id: string; listing_id: number;
   product_title: string; quantity: number; unit_price: number; subtotal: number; delivery_fee: number;
   total_amount: number; currency_code: string; customer_name: string; customer_email: string;
-  customer_phone: string; delivery_address: string; region: string; city: string; landmark: string | null;
+  customer_phone: string; delivery_address: string; delivery_region: string; delivery_city: string; delivery_landmark: string | null;
   delivery_rate_region: string; delivery_rate_city: string; payment_reference: string;
   payment_status: string; order_status: string; paystack_transaction_id: string | null;
   payment_verified_at: string | null; expires_at: string; created_at: string; updated_at: string;
@@ -79,7 +79,7 @@ export default function AdminCompanyOrdersPage() {
 
   const filtered = useMemo(() => orders.filter(order => {
     const term = search.trim().toLowerCase();
-    const matchesSearch = !term || [order.order_number, order.product_title, order.customer_name, order.customer_email, order.customer_phone, order.payment_reference, order.region, order.city].some(v => String(v ?? "").toLowerCase().includes(term));
+    const matchesSearch = !term || [order.order_number, order.product_title, order.customer_name, order.customer_email, order.customer_phone, order.payment_reference, order.delivery_region, order.delivery_city].some(v => String(v ?? "").toLowerCase().includes(term));
     return matchesSearch && (paymentFilter === "all" || order.payment_status === paymentFilter) && (statusFilter === "all" || order.order_status === statusFilter);
   }), [orders, search, paymentFilter, statusFilter]);
 
@@ -123,7 +123,7 @@ export default function AdminCompanyOrdersPage() {
         <section onClick={e => e.stopPropagation()} style={{ ...card, width: "100%", maxWidth: 680, maxHeight: "88vh", overflowY: "auto" }}>
           <h2 id="company-order-detail-title">Company Order Details</h2>
           {[
-            ["Order number",selected.order_number],["Order ID",selected.id],["Product",selected.product_title],["Listing ID",String(selected.listing_id)],["Seller ID",selected.seller_id],["Buyer ID",selected.buyer_id],["Customer",selected.customer_name],["Customer email",selected.customer_email],["Customer phone",selected.customer_phone],["Quantity",String(selected.quantity)],["Unit price",amount(selected.unit_price,selected.currency_code)],["Subtotal",amount(selected.subtotal,selected.currency_code)],["Delivery fee",amount(selected.delivery_fee,selected.currency_code)],["Total",amount(selected.total_amount,selected.currency_code)],["Delivery address",selected.delivery_address],["Region / city",selected.region+" / "+selected.city],["Landmark",selected.landmark || "—"],["Payment status",selected.payment_status],["Order status",selected.order_status],["Payment reference",selected.payment_reference],["Paystack transaction",selected.paystack_transaction_id || "—"],["Payment verified",date(selected.payment_verified_at)],["Created",date(selected.created_at)],["Updated",date(selected.updated_at)]
+            ["Order number",selected.order_number],["Order ID",selected.id],["Product",selected.product_title],["Listing ID",String(selected.listing_id)],["Seller ID",selected.seller_id],["Buyer ID",selected.buyer_id],["Customer",selected.customer_name],["Customer email",selected.customer_email],["Customer phone",selected.customer_phone],["Quantity",String(selected.quantity)],["Unit price",amount(selected.unit_price,selected.currency_code)],["Subtotal",amount(selected.subtotal,selected.currency_code)],["Delivery fee",amount(selected.delivery_fee,selected.currency_code)],["Total",amount(selected.total_amount,selected.currency_code)],["Delivery address",selected.delivery_address],["Region / city",selected.delivery_region+" / "+selected.delivery_city],["Landmark",selected.delivery_landmark || "—"],["Payment status",selected.payment_status],["Order status",selected.order_status],["Payment reference",selected.payment_reference],["Paystack transaction",selected.paystack_transaction_id || "—"],["Payment verified",date(selected.payment_verified_at)],["Created",date(selected.created_at)],["Updated",date(selected.updated_at)]
           ].map(([label,value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}
           {detailLoading ? <p>Loading order history...</p> : <>
             <h3>Fulfilment update</h3>
