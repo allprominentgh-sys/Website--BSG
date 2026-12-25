@@ -333,6 +333,12 @@ export default function AdminOrdersPage() {
           ← Back to Admin Dashboard
         </Link>
 
+        <section style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "18px 0" }}>
+          <Link href="/admin/company-orders" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 16px", borderRadius: 10, background: "#e8efff", color: "#2453e6", fontWeight: 800, textDecoration: "none" }}>
+            Company Checkout Orders →
+          </Link>
+        </section>
+
         <header style={{ margin: "24px 0" }}>
           <h1 style={{ fontSize: 30, fontWeight: 900, margin: 0 }}>
             Admin Orders Management
