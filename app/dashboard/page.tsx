@@ -39,6 +39,7 @@ const navigation = [
   { label: "Company Profile", href: "/dashboard/company", icon: "▤" },
   { label: "Promote Ads", href: "/dashboard/promote", icon: "★" },
   { label: "Messages", href: "/dashboard/messages", icon: "✉" },
+  { label: "Company Orders", href: "/dashboard/company-orders", icon: "▤" },
   { label: "Saved Items", href: "/dashboard/saved-items", icon: "♥" },
   { label: "More", href: "/dashboard/settings", icon: "☰" },
 ];
@@ -400,7 +401,7 @@ export default function DashboardPage() {
 
         <nav className="hidden overflow-x-auto bg-[#12345b] px-4 py-2 text-white md:block">
           <div className="mx-auto flex max-w-7xl gap-2">
-            {navigation.map((item, index) => (
+            {navigation.filter((item) => item.href !== "/dashboard/company-orders" || businessAccount).map((item, index) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -418,7 +419,7 @@ export default function DashboardPage() {
 
         {mobileMenuOpen && (
           <nav className="grid grid-cols-2 gap-2 border-t bg-white p-3 md:hidden">
-            {navigation.map((item) => (
+            {navigation.filter((item) => item.href !== "/dashboard/company-orders" || businessAccount).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
